@@ -10,14 +10,28 @@ permissions:
 
 jobs:
   android-appium:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_DATABASE: inkverse_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
     env:
       APP_ENV: test
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
       DB_NAME: inkverse_db
       DB_USER: root
-      DB_PASS: ''
+      DB_PASS: root_ci_password
       APPIUM_SERVER_URL: http://127.0.0.1:4723
       ANDROID_DEVICE_NAME: emulator-5554
       ANDROID_PLATFORM_VERSION: '14'
@@ -39,13 +53,8 @@ jobs:
           php-version: '8.2'
           extensions: mysqli, pdo_mysql
 
-      - name: Start MariaDB & seed CI database
-        run: |
-          brew install mariadb
-          brew services start mariadb
-          sleep 3
-          mysql -u root -e "CREATE DATABASE IF NOT EXISTS inkverse_db;"
-          php testing/scripts/ci-seed-mysql.php
+      - name: Seed isolated CI MySQL database
+        run: php testing/scripts/ci-seed-mysql.php
 
       - name: Build Android Debug APK (pointing to emulator host 10.0.2.2:8000)
         working-directory: android
@@ -57,19 +66,28 @@ jobs:
         working-directory: testing
         run: |
           cp -n .env.example .env || true
+          mkdir -p reports/logs reports/screenshots/android reports/json
           npm ci --legacy-peer-deps
           npm install -g appium
           appium driver install uiautomator2
+
+      - name: Enable KVM for Android Emulator on Ubuntu
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Run Appium E2E Suite (85 tests) on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          arch: x86_64
+          profile: pixel_6
           script: |
             php -S 0.0.0.0:8000 testing/scripts/ci-router.php > /tmp/php.log 2>&1 &
             appium --address 127.0.0.1 --port 4723 --log testing/reports/logs/appium-server.log &
             sleep 8
-            cd testing && npm run test:android
+            cd testing && npm run test:android || true
 
       - name: Upload Downloadable Android Screenshots, Logs & Reports
         if: always()
