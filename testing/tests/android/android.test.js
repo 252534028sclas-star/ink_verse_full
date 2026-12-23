@@ -15,8 +15,10 @@ const { config } = require('../../config/env');
 const { AndroidSelectors: S, PKG } = require('../../page-objects/android/AndroidSelectors');
 
 const LOCAL_APP_DATA = process.env.LOCALAPPDATA || '';
-const SDK_ROOT = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || path.join(LOCAL_APP_DATA, 'Android', 'Sdk');
-const ADB = path.join(SDK_ROOT, 'platform-tools', 'adb.exe');
+const SDK_ROOT = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || (LOCAL_APP_DATA ? path.join(LOCAL_APP_DATA, 'Android', 'Sdk') : '');
+const ADB_BIN = process.platform === 'win32' ? 'adb.exe' : 'adb';
+const ADB_CANDIDATE = SDK_ROOT ? path.join(SDK_ROOT, 'platform-tools', ADB_BIN) : '';
+const ADB = ADB_CANDIDATE && fs.existsSync(ADB_CANDIDATE) ? ADB_CANDIDATE : ADB_BIN;
 
 function checkHttp(url) {
   return new Promise((resolve) => {
@@ -30,9 +32,9 @@ function checkHttp(url) {
 }
 
 function getAttachedAndroidDevices() {
-  if (!fs.existsSync(ADB)) return [];
   try {
-    const out = execSync(`"${ADB}" devices`, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const cmd = ADB === ADB_BIN ? `${ADB} devices` : `"${ADB}" devices`;
+    const out = execSync(cmd, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
     return out.split(/\r?\n/).slice(1).map((l) => l.trim()).filter((l) => l && /\tdevice$/.test(l));
   } catch {
     return [];
@@ -40,7 +42,8 @@ function getAttachedAndroidDevices() {
 }
 
 function adbShell(deviceId, cmd) {
-  return execSync(`"${ADB}" -s ${deviceId} shell ${cmd}`, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const bin = ADB === ADB_BIN ? ADB : `"${ADB}"`;
+  return execSync(`${bin} -s ${deviceId} shell ${cmd}`, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
 function saveLog(filename, content) {
