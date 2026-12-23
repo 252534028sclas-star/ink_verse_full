@@ -12,11 +12,16 @@ Thumbs.db
 *.jks
 *.keystore
 
-# Node / Web
+# Node / Web / Testing
 node_modules/
 dist/
 dist-ssr/
 *.log
+testing/reports/
+testing/data/*.sqlite
+testing/data/*.sqlite-*
+data/*.sqlite
+backend/logs/
 
 # Android / Gradle
 .gradle/

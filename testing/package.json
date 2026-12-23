@@ -1,0 +1,52 @@
+{
+  "name": "inkverse-testing-framework",
+  "version": "1.0.0",
+  "description": "Centralized Full-Stack QA, SDET, Security, Performance, Accessibility & CI/CD Testing Framework for Inkverse (Web + Android + Backend + DB)",
+  "private": true,
+  "scripts": {
+    "setup": "npm install --legacy-peer-deps && node scripts/preflight.js",
+    "preflight": "node scripts/preflight.js",
+    "seed": "node --experimental-sqlite scripts/seed-test-db.js",
+    "test:smoke": "node --experimental-sqlite scripts/run-suite.js smoke",
+    "test:web": "node --experimental-sqlite scripts/run-suite.js web",
+    "test:android": "node --experimental-sqlite scripts/run-suite.js android",
+    "test:api": "node --experimental-sqlite scripts/run-suite.js api",
+    "test:database": "node --experimental-sqlite scripts/run-suite.js database",
+    "test:integration": "node --experimental-sqlite scripts/run-suite.js integration",
+    "test:validation": "node --experimental-sqlite scripts/run-suite.js validation",
+    "test:auth": "node --experimental-sqlite scripts/run-suite.js authentication",
+    "test:security": "node --experimental-sqlite scripts/run-suite.js security",
+    "test:performance": "node --experimental-sqlite scripts/run-suite.js performance",
+    "test:accessibility": "node --experimental-sqlite scripts/run-suite.js accessibility",
+    "test:reliability": "node --experimental-sqlite scripts/run-suite.js reliability",
+    "test:ai": "node --experimental-sqlite scripts/run-suite.js ai",
+    "test:regression": "node --experimental-sqlite scripts/run-suite.js all",
+    "test:all": "node --experimental-sqlite scripts/run-all.js",
+    "test:failed": "node --experimental-sqlite scripts/run-failed.js",
+    "report": "node scripts/generate-reports.js",
+    "report:excel": "node scripts/generate-excel-report.js",
+    "report:html": "node scripts/generate-html-report.js",
+    "verify:coverage": "node scripts/verify-inventory.js",
+    "cleanup": "node scripts/cleanup.js"
+  },
+  "dependencies": {
+    "autocannon": "^7.15.0",
+    "axe-core": "^4.10.2",
+    "axios": "^1.7.9",
+    "chai": "^4.5.0",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "form-data": "^4.0.1",
+    "mocha": "^10.8.2",
+    "mocha-junit-reporter": "^2.2.1",
+    "mochawesome": "^7.1.3",
+    "mysql2": "^3.11.5",
+    "selenium-webdriver": "^4.27.0"
+  },
+  "devDependencies": {
+    "webdriverio": "^9.4.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

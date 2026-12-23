@@ -1,0 +1,49 @@
+name: Security & Vulnerability Assessment
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-vulnerability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: PHP syntax verification (backend/*.php)
+        run: |
+          for f in backend/*.php; do php -l "$f"; done
+
+      - name: Audit web-app & testing npm dependencies
+        run: |
+          cd web-app && npm ci && npm audit --audit-level=high || true
+          cd ../testing && cp -n .env.example .env || true && npm ci --legacy-peer-deps && npm audit --audit-level=high || true
+
+      - name: Run 28 Defensive Security & Vulnerability Checks
+        working-directory: testing
+        run: npm run test:security
+
+      - name: Upload Downloadable Security Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-vulnerability-reports
+          path: |
+            testing/reports/security/
+            testing/reports/json/

@@ -9,7 +9,7 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/inkverse': {
-        target: 'http://127.0.0.1:80',
+        target: process.env.VITE_PHP_TARGET || 'http://127.0.0.1:80',
         changeOrigin: true,
         secure: false,
       },

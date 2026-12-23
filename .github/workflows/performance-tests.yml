@@ -1,0 +1,38 @@
+name: Performance & Load Tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  performance-load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install testing dependencies
+        working-directory: testing
+        run: |
+          cp -n .env.example .env || true
+          npm ci --legacy-peer-deps
+
+      - name: Run 16 Autocannon Load & Performance Scenarios
+        working-directory: testing
+        run: npm run test:performance
+
+      - name: Upload Downloadable Load Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-load-reports
+          path: |
+            testing/reports/performance/
+            testing/reports/json/

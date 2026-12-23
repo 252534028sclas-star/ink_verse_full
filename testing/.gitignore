@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/*.sqlite*
+reports/logs/*.log
+reports/screenshots/web/*.png
+reports/screenshots/android/*.png
+npm-debug.log*
+.DS_Store

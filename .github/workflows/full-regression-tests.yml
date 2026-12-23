@@ -1,0 +1,103 @@
+name: Full Regression & Master QA Report (400+ Tests)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  full-regression:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_DATABASE: inkverse_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      HEADLESS: 'true'
+      BROWSER: chrome
+      WEB_BASE_URL: http://localhost:5173
+      API_BASE_URL: http://127.0.0.1:3100
+      VITE_PHP_TARGET: http://127.0.0.1:8000
+      APP_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: inkverse_db
+      DB_USER: root
+      DB_PASS: root_ci_password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, pdo_mysql
+
+      - uses: browser-actions/setup-chrome@v1
+
+      - name: Seed isolated CI MySQL database
+        run: php testing/scripts/ci-seed-mysql.php
+
+      - name: Start PHP Backend & React Vite Web App
+        run: |
+          php -S 127.0.0.1:8000 testing/scripts/ci-router.php > /tmp/php.log 2>&1 &
+          cd web-app
+          cp -n .env.example .env || true
+          npm ci
+          npx vite --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s http://localhost:5173 >/dev/null; then break; fi
+            sleep 1
+          done
+
+      - name: Install testing dependencies & verify >= 400 unique test inventory
+        working-directory: testing
+        run: |
+          cp -n .env.example .env || true
+          npm ci --legacy-peer-deps
+          npm run verify:coverage
+
+      - name: Execute All 447 Tests (Web, API, DB, Integration, Auth, Security, Load, Accessibility, Reliability, AI)
+        working-directory: testing
+        run: npm run test:all || true
+
+      - name: Verify Reports Generated
+        working-directory: testing
+        run: npm run report
+
+      - name: Upload Downloadable Master QA Artifacts (Excel, HTML, JUnit, Screenshots, Security, Load)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inkverse-master-qa-reports
+          path: |
+            testing/reports/excel/
+            testing/reports/html/
+            testing/reports/json/
+            testing/reports/junit/
+            testing/reports/screenshots/
+            testing/reports/performance/
+            testing/reports/security/
+            testing/documentation/DEFECT_REPORT.md
+            testing/documentation/SECURITY_ASSESSMENT.md

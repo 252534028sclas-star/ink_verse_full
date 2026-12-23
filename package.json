@@ -1,0 +1,12 @@
+{
+  "name": "inkverse-web",
+  "version": "1.0.0",
+  "description": "Inkverse web platform converted from the Inkverse Android backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
