@@ -11,6 +11,7 @@ permissions:
 jobs:
   android-appium:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       mysql:
         image: mysql:8.0
@@ -84,10 +85,16 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: |
-            php -S 0.0.0.0:8000 testing/scripts/ci-router.php > /tmp/php.log 2>&1 &
-            appium --address 127.0.0.1 --port 4723 --log testing/reports/logs/appium-server.log &
-            sleep 8
-            cd testing && npm run test:android || true
+            php -S 0.0.0.0:8000 testing/scripts/ci-router.php </dev/null >/tmp/php.log 2>&1 &
+            PHP_PID=$!
+            appium --address 127.0.0.1 --port 4723 --log testing/reports/logs/appium-server.log </dev/null >/tmp/appium-stdout.log 2>&1 &
+            APPIUM_PID=$!
+            for i in $(seq 1 30); do
+              if curl -s http://127.0.0.1:4723/status >/dev/null; then break; fi
+              sleep 1
+            done
+            (cd testing && npm run test:android) || true
+            kill $APPIUM_PID $PHP_PID 2>/dev/null || true
 
       - name: Upload Downloadable Android Screenshots, Logs & Reports
         if: always()
