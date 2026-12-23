@@ -28,7 +28,7 @@ $statements = [
         genre VARCHAR(100) DEFAULT NULL,
         cover_image VARCHAR(255) DEFAULT NULL,
         status ENUM('draft','published') DEFAULT 'draft',
-        reads INT DEFAULT 0,
+        `reads` INT DEFAULT 0,
         likes INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
