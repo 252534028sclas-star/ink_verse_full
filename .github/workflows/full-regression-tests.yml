@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  full-regression:
+  selenium:
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -28,7 +28,6 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=12
-
     env:
       HEADLESS: 'true'
       BROWSER: chrome
@@ -41,55 +40,219 @@ jobs:
       DB_NAME: inkverse_db
       DB_USER: root
       DB_PASS: root_ci_password
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: mysqli, pdo_mysql
-
       - uses: browser-actions/setup-chrome@v1
-
-      - name: Seed isolated CI MySQL database
-        run: php testing/scripts/ci-seed-mysql.php
-
-      - name: Start PHP Backend & React Vite Web App
+      - name: Seed CI MySQL & Start PHP + Vite
         run: |
-          php -S 127.0.0.1:8000 testing/scripts/ci-router.php > /tmp/php.log 2>&1 &
-          cd web-app
-          cp -n .env.example .env || true
+          php testing/scripts/ci-seed-mysql.php
+          php -S 127.0.0.1:8000 testing/scripts/ci-router.php </dev/null >/tmp/php.log 2>&1 &
+          cd web-app && cp -n .env.example .env || true
           npm ci
-          npx vite --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -s http://localhost:5173 >/dev/null; then break; fi
-            sleep 1
-          done
+          npx vite --host 127.0.0.1 --port 5173 </dev/null >/tmp/vite.log 2>&1 &
+          timeout 30 sh -c 'until curl -sf http://localhost:5173 >/dev/null; do sleep 1; done'
+      - name: Run Selenium Web (85) & Accessibility (18)
+        working-directory: testing
+        run: |
+          cp -n .env.example .env || true
+          npm ci --legacy-peer-deps
+          npm run test:web || true
+          npm run test:accessibility || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-selenium
+          path: |
+            testing/reports/json/web-results.json
+            testing/reports/json/accessibility-results.json
+            testing/reports/screenshots/web/
 
-      - name: Install testing dependencies & verify >= 400 unique test inventory
+  appium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_DATABASE: inkverse_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: inkverse_db
+      DB_USER: root
+      DB_PASS: root_ci_password
+      APPIUM_SERVER_URL: http://127.0.0.1:4723
+      ANDROID_DEVICE_NAME: emulator-5554
+      ANDROID_PLATFORM_VERSION: '14'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, pdo_mysql
+      - name: Seed CI MySQL & Build Debug APK
+        run: |
+          php testing/scripts/ci-seed-mysql.php
+          cd android && chmod +x gradlew && ./gradlew :app:assembleDebug -PINKVERSE_DEV_API_URL=http://10.0.2.2:8000/ --no-daemon
+      - name: Install Testing Dependencies & Appium UiAutomator2
+        working-directory: testing
+        run: |
+          cp -n .env.example .env || true
+          mkdir -p reports/logs reports/screenshots/android reports/json
+          npm ci --legacy-peer-deps || npm install --no-audit --no-fund --legacy-peer-deps
+          npm install -g appium
+          appium driver list --installed 2>&1 | grep -q uiautomator2 || appium driver install uiautomator2
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Run Android Appium Suite (85) on Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            php -S 0.0.0.0:8000 testing/scripts/ci-router.php </dev/null >/tmp/php.log 2>&1 &
+            appium --address 127.0.0.1 --port 4723 --log testing/reports/logs/appium-server.log </dev/null >/tmp/appium-stdout.log 2>&1 &
+            timeout 60 sh -c 'until curl -sf http://127.0.0.1:4723/status; do sleep 2; done'
+            cd testing && npm run test:android || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-appium
+          path: |
+            testing/reports/json/android-results.json
+            testing/reports/screenshots/android/
+            testing/reports/logs/
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Run Security & Vulnerability Assessment (28)
+        working-directory: testing
+        run: |
+          cp -n .env.example .env || true
+          npm ci --legacy-peer-deps
+          npm run test:security || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-security
+          path: |
+            testing/reports/json/security-results.json
+            testing/reports/security/
+
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Autocannon Load & Performance Tests (16)
+        working-directory: testing
+        run: |
+          cp -n .env.example .env || true
+          npm ci --legacy-peer-deps
+          npm run test:performance || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-load
+          path: |
+            testing/reports/json/performance-results.json
+            testing/reports/performance/
+
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run API, DB, Integration, Validation, Auth, Reliability & AI Suites
         working-directory: testing
         run: |
           cp -n .env.example .env || true
           npm ci --legacy-peer-deps
           npm run verify:coverage
-
-      - name: Execute All 447 Tests (Web, API, DB, Integration, Auth, Security, Load, Accessibility, Reliability, AI)
-        working-directory: testing
-        run: npm run test:all || true
-
-      - name: Verify Reports Generated & Publish GitHub Summary
+          npm run test:api || true
+          npm run test:database || true
+          npm run test:integration || true
+          npm run test:validation || true
+          npm run test:auth || true
+          npm run test:reliability || true
+          npm run test:ai || true
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: part-regression
+          path: testing/reports/json/
+
+  consolidate:
+    needs: [appium, selenium, load, security, regression]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download all suite artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded-artifacts
+      - name: Consolidate Results & Generate Excel + GitHub Summary
         working-directory: testing
         run: |
+          cp -n .env.example .env || true
+          npm ci --legacy-peer-deps
+          mkdir -p reports/json reports/screenshots/web reports/screenshots/android reports/security reports/performance reports/logs
+          find ../downloaded-artifacts -name '*-results.json' -exec cp {} reports/json/ \;
+          find ../downloaded-artifacts -name 'security-findings.json' -exec cp {} reports/security/ \;
+          find ../downloaded-artifacts -path '*screenshots/web/*' -exec cp {} reports/screenshots/web/ \; 2>/dev/null || true
+          find ../downloaded-artifacts -path '*screenshots/android/*' -exec cp {} reports/screenshots/android/ \; 2>/dev/null || true
+          node scripts/merge-suite-results.js android web accessibility performance security api database integration validation authentication reliability ai
           npm run report
           node scripts/write-github-summary.js
-
-      - name: Upload Downloadable Master QA Artifacts (Excel, HTML, JUnit, Screenshots, Security, Load)
+      - name: Upload Downloadable Master Excel & QA Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
