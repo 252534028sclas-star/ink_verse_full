@@ -20,7 +20,21 @@ function mergeWebAndAccessibilityResults() {
   const accPath = path.join(config.dirs.json, 'accessibility-results.json');
   const histPath = path.join(config.dirs.json, 'execution-history.json');
 
-  const master = JSON.parse(fs.readFileSync(masterPath, 'utf-8'));
+  const master = fs.existsSync(masterPath)
+    ? JSON.parse(fs.readFileSync(masterPath, 'utf-8'))
+    : {
+        project: 'InkVerse (React + Vite Web App + Android + PHP + MySQL)',
+        startedAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        environment: {
+          webBaseUrl: config.webBaseUrl,
+          apiBaseUrl: config.apiBaseUrl,
+          browser: config.browser,
+          headless: config.headless,
+        },
+        suiteSummary: {},
+        results: [],
+      };
   const webResults = JSON.parse(fs.readFileSync(webPath, 'utf-8'));
   const accResults = JSON.parse(fs.readFileSync(accPath, 'utf-8'));
 
