@@ -19,30 +19,58 @@ const PREFIX_MAP = {
   android: 'AND-',
 };
 
-function mergeSuite(suiteName) {
-  const prefix = PREFIX_MAP[suiteName];
-  if (!prefix) throw new Error(`Unknown suite: ${suiteName}`);
+function mergeSuites(suiteNames) {
+  const valid = suiteNames.filter((s) => PREFIX_MAP[s]);
+  if (!valid.length) throw new Error(`No valid suites provided. Valid: ${Object.keys(PREFIX_MAP).join(', ')}`);
 
   const masterPath = path.join(config.dirs.json, 'master-results.json');
-  const suitePath = path.join(config.dirs.json, `${suiteName}-results.json`);
   const histPath = path.join(config.dirs.json, 'execution-history.json');
 
-  const master = JSON.parse(fs.readFileSync(masterPath, 'utf-8'));
-  const suiteResults = JSON.parse(fs.readFileSync(suitePath, 'utf-8'));
+  fs.mkdirSync(config.dirs.json, { recursive: true });
+  const master = fs.existsSync(masterPath)
+    ? JSON.parse(fs.readFileSync(masterPath, 'utf-8'))
+    : {
+        project: 'InkVerse (React + Vite Web App + Android + PHP + MySQL)',
+        startedAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        environment: {
+          webBaseUrl: config.webBaseUrl,
+          apiBaseUrl: config.apiBaseUrl,
+          androidPackage: config.androidPackage,
+          androidActivity: config.androidActivity,
+          browser: config.browser,
+          headless: config.headless,
+        },
+        suiteSummary: {},
+        results: [],
+      };
 
-  const otherResults = (master.results || []).filter((r) => !String(r.id || '').startsWith(prefix));
-  const mergedResults = [...otherResults, ...suiteResults];
+  const prefixes = valid.map((s) => PREFIX_MAP[s]);
+  let mergedResults = (master.results || []).filter(
+    (r) => !prefixes.some((p) => String(r.id || '').startsWith(p))
+  );
+
+  master.suiteSummary = master.suiteSummary || {};
+  for (const suiteName of valid) {
+    const suitePath = path.join(config.dirs.json, `${suiteName}-results.json`);
+    if (!fs.existsSync(suitePath)) {
+      console.warn(`Skipping missing result file: ${suitePath}`);
+      continue;
+    }
+    const suiteResults = JSON.parse(fs.readFileSync(suitePath, 'utf-8'));
+    mergedResults = [...mergedResults, ...suiteResults];
+    master.suiteSummary[suiteName] = {
+      total: suiteResults.length,
+      passed: suiteResults.filter((r) => r.status === 'PASSED').length,
+      failed: suiteResults.filter((r) => r.status === 'FAILED').length,
+      blocked: suiteResults.filter((r) => r.status === 'BLOCKED').length,
+      skipped: suiteResults.filter((r) => r.status === 'SKIPPED').length,
+    };
+    console.log(`${suiteName} summary:`, JSON.stringify(master.suiteSummary[suiteName]));
+  }
 
   const finishedAt = new Date().toISOString();
   master.finishedAt = finishedAt;
-  master.suiteSummary = master.suiteSummary || {};
-  master.suiteSummary[suiteName] = {
-    total: suiteResults.length,
-    passed: suiteResults.filter((r) => r.status === 'PASSED').length,
-    failed: suiteResults.filter((r) => r.status === 'FAILED').length,
-    blocked: suiteResults.filter((r) => r.status === 'BLOCKED').length,
-    skipped: suiteResults.filter((r) => r.status === 'SKIPPED').length,
-  };
   master.results = mergedResults;
   fs.writeFileSync(masterPath, JSON.stringify(master, null, 2), 'utf-8');
 
@@ -66,13 +94,12 @@ function mergeSuite(suiteName) {
   };
   history.push(entry);
   fs.writeFileSync(histPath, JSON.stringify(history, null, 2), 'utf-8');
-
-  console.log(`${suiteName} summary:`, JSON.stringify(master.suiteSummary[suiteName]));
   console.log('Merged master entry:', JSON.stringify(entry));
 }
 
 if (require.main === module) {
-  mergeSuite(process.argv[2] || 'authentication');
+  const args = process.argv.slice(2);
+  mergeSuites(args.length ? args : ['authentication']);
 }
 
-module.exports = { mergeSuite };
+module.exports = { mergeSuites };

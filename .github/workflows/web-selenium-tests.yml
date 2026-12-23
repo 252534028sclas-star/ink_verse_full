@@ -81,6 +81,7 @@ jobs:
           npm run test:accessibility
           node scripts/merge-web-results.js || true
           npm run report
+          node scripts/write-github-summary.js
 
       - name: Upload Downloadable Web Artifacts
         if: always()

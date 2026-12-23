@@ -95,12 +95,23 @@ jobs:
             timeout 60 sh -c 'until curl -sf http://127.0.0.1:4723/status; do sleep 2; done'
             cd testing && npm run test:android || true
 
-      - name: Upload Downloadable Android Screenshots, Logs & Reports
+      - name: Generate Excel/HTML Reports & GitHub Summary
+        if: always()
+        working-directory: testing
+        run: |
+          node scripts/merge-suite-results.js android || true
+          npm run report
+          node scripts/write-github-summary.js
+
+      - name: Upload Downloadable Android Screenshots, Logs & Excel Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-appium-artifacts
           path: |
+            testing/reports/excel/
+            testing/reports/html/
+            testing/reports/junit/
             testing/reports/screenshots/android/
             testing/reports/logs/
             testing/reports/json/

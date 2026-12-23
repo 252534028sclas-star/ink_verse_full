@@ -26,13 +26,19 @@ jobs:
 
       - name: Run 16 Autocannon Load & Performance Scenarios
         working-directory: testing
-        run: npm run test:performance
+        run: |
+          npm run test:performance
+          node scripts/merge-suite-results.js performance || true
+          npm run report
+          node scripts/write-github-summary.js
 
-      - name: Upload Downloadable Load Test Reports
+      - name: Upload Downloadable Load & Excel Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: performance-load-reports
           path: |
+            testing/reports/excel/
+            testing/reports/html/
             testing/reports/performance/
             testing/reports/json/

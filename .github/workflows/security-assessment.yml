@@ -37,13 +37,19 @@ jobs:
 
       - name: Run 28 Defensive Security & Vulnerability Checks
         working-directory: testing
-        run: npm run test:security
+        run: |
+          npm run test:security
+          node scripts/merge-suite-results.js security || true
+          npm run report
+          node scripts/write-github-summary.js
 
-      - name: Upload Downloadable Security Reports
+      - name: Upload Downloadable Security & Excel Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: security-vulnerability-reports
           path: |
+            testing/reports/excel/
+            testing/reports/html/
             testing/reports/security/
             testing/reports/json/

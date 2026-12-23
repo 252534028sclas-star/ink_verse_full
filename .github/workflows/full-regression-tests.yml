@@ -82,9 +82,12 @@ jobs:
         working-directory: testing
         run: npm run test:all || true
 
-      - name: Verify Reports Generated
+      - name: Verify Reports Generated & Publish GitHub Summary
+        if: always()
         working-directory: testing
-        run: npm run report
+        run: |
+          npm run report
+          node scripts/write-github-summary.js
 
       - name: Upload Downloadable Master QA Artifacts (Excel, HTML, JUnit, Screenshots, Security, Load)
         if: always()
