@@ -11,7 +11,7 @@ permissions:
 jobs:
   android-appium:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     services:
       mysql:
         image: mysql:8.0
@@ -61,40 +61,39 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug -PINKVERSE_DEV_API_URL=http://10.0.2.2:8000/
+          ./gradlew :app:assembleDebug -PINKVERSE_DEV_API_URL=http://10.0.2.2:8000/ --no-daemon
 
       - name: Install testing dependencies & Appium UiAutomator2
         working-directory: testing
         run: |
           cp -n .env.example .env || true
           mkdir -p reports/logs reports/screenshots/android reports/json
-          npm ci --legacy-peer-deps
+          npm ci --legacy-peer-deps || npm install --no-audit --no-fund --legacy-peer-deps
           npm install -g appium
-          appium driver install uiautomator2
+          appium driver list --installed 2>&1 | grep -q uiautomator2 || appium driver install uiautomator2
 
       - name: Enable KVM for Android Emulator on Ubuntu
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          test -r /dev/kvm && test -w /dev/kvm
 
       - name: Run Appium E2E Suite (85 tests) on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
+          target: google_apis
           arch: x86_64
-          profile: pixel_6
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             php -S 0.0.0.0:8000 testing/scripts/ci-router.php </dev/null >/tmp/php.log 2>&1 &
-            PHP_PID=$!
             appium --address 127.0.0.1 --port 4723 --log testing/reports/logs/appium-server.log </dev/null >/tmp/appium-stdout.log 2>&1 &
-            APPIUM_PID=$!
-            for i in $(seq 1 30); do
-              if curl -s http://127.0.0.1:4723/status >/dev/null; then break; fi
-              sleep 1
-            done
-            (cd testing && npm run test:android) || true
-            kill $APPIUM_PID $PHP_PID 2>/dev/null || true
+            timeout 60 sh -c 'until curl -sf http://127.0.0.1:4723/status; do sleep 2; done'
+            cd testing && npm run test:android || true
 
       - name: Upload Downloadable Android Screenshots, Logs & Reports
         if: always()
