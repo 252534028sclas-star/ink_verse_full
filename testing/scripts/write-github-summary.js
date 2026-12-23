@@ -39,11 +39,26 @@ function writeGithubSummary() {
   const nonPassed = results.filter((r) => r.status !== 'PASSED');
   if (nonPassed.length > 0) {
     lines.push('', '### Non-Passed Test Cases', '', '| Test ID | Status | Details |', '| --- | --- | --- |');
-    for (const r of nonPassed.slice(0, 30)) {
+    for (const r of nonPassed.slice(0, 50)) {
       const detail = String(r.actual || r.remarks || '').replace(/[\r\n|]+/g, ' ').slice(0, 140);
       lines.push(`| ${r.id} | ${r.status} | ${detail} |`);
     }
   }
+
+  lines.push(
+    '',
+    `<details>`,
+    `<summary>All Test Cases (${results.length} total — click to expand)</summary>`,
+    '',
+    '| Test ID | Category | Status | Duration (ms) | Scenario |',
+    '| --- | --- | --- | ---: | --- |'
+  );
+  for (const r of results) {
+    const icon = r.status === 'PASSED' ? '✅' : r.status === 'FAILED' ? '❌' : r.status === 'SKIPPED' ? '⏭️' : '⚠️';
+    const scenario = String(r.scenario || '').replace(/[\r\n|]+/g, ' ').slice(0, 100);
+    lines.push(`| ${r.id} | ${r.category || ''} | ${icon} ${r.status} | ${r.durationMs ?? 0} | ${scenario} |`);
+  }
+  lines.push('</details>');
 
   const md = lines.join('\n') + '\n';
   console.log(md);
