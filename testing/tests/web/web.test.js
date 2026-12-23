@@ -320,6 +320,7 @@ describe('Web Functional Testing Suite (Selenium WebDriver)', function () {
   // 4. STORY DETAILS, READER & LIBRARY (WEB-043 .. WEB-064)
   // =========================================================================
   it('[WEB-043] Story Details renders title, author, Read Now, and Add to Library', async function () {
+    await detail.waitFor(detail.locators.readNowBtn, 12000);
     await detail.waitFor(detail.locators.title, 10000);
     expect(await detail.exists(detail.locators.author)).to.equal(true);
     expect(await detail.exists(detail.locators.readNowBtn)).to.equal(true);
@@ -478,6 +479,7 @@ describe('Web Functional Testing Suite (Selenium WebDriver)', function () {
   it('[WEB-065] Write Studio /write renders Start a New Story and My Drafts cards', async function () {
     await home.click(home.locators.navWrite);
     await driver.wait(until.urlContains('/write'), 8000);
+    await writer.waitFor(writer.locators.newStoryLink, 12000);
     expect(await writer.exists(writer.locators.newStoryLink)).to.equal(true);
     expect(await writer.exists(writer.locators.draftsLink)).to.equal(true);
     this.evidence = await captureWebScreenshot(driver, 'WEB-065-write-studio.png');
