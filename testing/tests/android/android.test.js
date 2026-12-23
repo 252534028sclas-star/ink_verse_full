@@ -201,14 +201,20 @@ describe('Android Functional Testing Suite (Appium + UiAutomator2)', function ()
 
     if (!apkExists && !isInstalled) {
       blockerReason = `BLOCKED: Debug APK not found at ${config.androidAppPath} and ${PKG} is not installed on ${deviceId}. Run gradlew assembleDebug first.`;
+      console.error(blockerReason);
       return;
+    }
+
+    const adbCmd = ADB === ADB_BIN ? ADB : `"${ADB}"`;
+    if (!isInstalled && apkExists) {
+      execSync(`${adbCmd} -s ${deviceId} install -r "${config.androidAppPath}"`, { stdio: 'inherit' });
     }
 
     const platVer = adbShell(deviceId, 'getprop ro.build.version.release') || config.androidPlatformVersion;
 
     // Reset logcat buffer for clean capture of this run
     try {
-      execSync(`"${ADB}" -s ${deviceId} logcat -c`, { stdio: 'ignore' });
+      execSync(`${adbCmd} -s ${deviceId} logcat -c`, { stdio: 'ignore' });
     } catch {}
 
     // Measure real cold launch time synchronously via adb am start -W
