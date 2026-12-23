@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="28dp"
+    android:background="#FFFFFFFF">
+
+    <!-- InkVerse Logo -->
+    <ImageView
+        android:id="@+id/logo"
+        android:layout_width="150dp"
+        android:layout_height="150dp"
+        android:src="@drawable/inkverse_logo"
+        android:layout_marginBottom="20dp"
+        android:adjustViewBounds="true"
+        android:scaleType="centerInside"
+        android:contentDescription="InkVerse Logo" />
+
+    <!-- App Name -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="InkVerse"
+        android:textSize="28sp"
+        android:textColor="#00BCD4"
+        android:layout_marginBottom="6dp" />
+
+    <!-- Tagline -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Where stories come alive."
+        android:textColor="#9E9E9E"
+        android:textSize="14sp"
+        android:layout_marginBottom="40dp" />
+
+    <!-- Get Started Button -->
+    <Button
+        android:id="@+id/getStartedBtn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Get Started"
+        android:textColor="#FFFFFFFF"
+        android:backgroundTint="#00BCD4"
+        android:padding="12dp"
+        android:layout_marginBottom="20dp" />
+
+
+</LinearLayout>

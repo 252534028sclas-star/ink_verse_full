@@ -1,0 +1,27 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Environment / Secrets
+.env
+.env.local
+*.local
+*.jks
+*.keystore
+
+# Node / Web
+node_modules/
+dist/
+dist-ssr/
+*.log
+
+# Android / Gradle
+.gradle/
+build/
+**/build/
+captures/
+.cxx/
+local.properties

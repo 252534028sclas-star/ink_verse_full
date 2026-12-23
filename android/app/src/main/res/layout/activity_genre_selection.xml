@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_background"
+    android:padding="20dp">
+
+    <!-- BACK BUTTON -->
+    <ImageView
+        android:id="@+id/backBtn"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@drawable/ic_arrow_back"
+        app:tint="@color/primary_text" />
+
+    <!-- TITLE -->
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/backBtn"
+        android:layout_marginTop="20dp"
+        android:text="Choose Your Interests"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="@color/primary_text" />
+
+    <!-- SUBTITLE -->
+    <TextView
+        android:id="@+id/subTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/title"
+        android:layout_marginTop="6dp"
+        android:text="Select up to 4 genres you love"
+        android:textSize="14sp"
+        android:textColor="@color/secondary_text" />
+
+    <!-- GENRE LIST -->
+    <GridLayout
+        android:id="@+id/genreGrid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/subTitle"
+        android:layout_marginTop="30dp"
+        android:columnCount="2"
+        android:rowCount="4"
+        android:useDefaultMargins="true">
+
+        <!-- GENRE BUTTONS -->
+        <CheckBox style="@style/GenreCheckBox" android:text="Fantasy"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Romance"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Mystery"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Horror"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Sci-Fi"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Thriller"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Adventure"/>
+        <CheckBox style="@style/GenreCheckBox" android:text="Drama"/>
+
+    </GridLayout>
+
+    <!-- CONTINUE BUTTON -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/continueBtn"
+        style="@style/TealButton"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:layout_alignParentBottom="true"
+        android:text="Continue"
+        android:textColor="@color/white"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+</RelativeLayout>

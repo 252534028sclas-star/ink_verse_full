@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingTop="24dp"
+    android:background="@color/app_background">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/bottomNav"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Title -->
+
+            <!-- NEW STORY BUTTON -->
+
+            <TextView
+                android:id="@+id/writeTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:gravity="center"
+                android:text="@string/write_title"
+                android:textColor="@color/primary_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnNewStory"
+                android:layout_width="match_parent"
+                android:layout_height="55dp"
+                android:text="@string/new_story_button"
+                android:backgroundTint="@color/blue_accent"
+                android:textColor="@color/white"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="15dp"
+                android:layout_marginTop="10dp" />
+
+            <!-- MY DRAFTS BUTTON -->
+            <Button
+                android:id="@+id/btnMyDrafts"
+                android:layout_width="match_parent"
+                android:layout_height="55dp"
+                android:text="@string/my_drafts_button"
+                android:backgroundTint="@color/surface"
+                android:textColor="@color/primary_text"
+                android:textSize="16sp"
+                android:layout_marginBottom="20dp"
+                android:layout_marginTop="10dp"/>
+
+            <!-- RECENT DRAFTS TITLE -->
+            <TextView
+                android:id="@+id/recentDraftsLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/recent_drafts_title"
+                android:textSize="15sp"
+                android:textColor="@color/primary_text"
+                android:layout_marginBottom="15dp" />
+
+            <!-- DRAFT LIST -->
+            <LinearLayout
+                android:id="@+id/draftsList"
+                android:layout_width="match_parent"
+                android:orientation="vertical"
+                android:layout_height="wrap_content">
+
+                <!-- DRAFT ITEM -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="55dp"
+                    android:background="@color/surface"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="15dp"
+                    android:layout_marginBottom="10dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_lock"
+                        app:tint="@color/secondary_text"
+                        android:contentDescription="@string/lock_icon_description"/>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/untitled_story_1"
+                        android:textSize="15sp"
+                        android:layout_marginStart="10dp"
+                        android:textColor="@color/primary_text" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/draft_status"
+                        android:textSize="13sp"
+                        android:textColor="@color/secondary_text" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <!-- Bottom Navigation -->
+    <LinearLayout
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_alignParentBottom="true"
+        android:background="@color/surface"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:elevation="8dp">
+
+        <ImageView
+            android:id="@+id/navHome"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_home"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navSearch"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_search"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navLibrary"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_menu_book"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navWrite"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_feather"
+            app:tint="@color/blue_accent" />
+
+        <ImageView
+            android:id="@+id/navProfile"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_user"
+            app:tint="@color/secondary_text" />
+
+    </LinearLayout>
+
+
+</RelativeLayout>

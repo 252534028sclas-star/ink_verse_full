@@ -1,0 +1,114 @@
+<resources>
+    <string name="app_name">inkverse</string>
+    <string name="search_hint">Search stories, genres, authors...</string>
+    <string name="select_genre">Select Genre</string>
+    <string name="all_genres">All Genres</string>
+    <string name="romance">Romance</string>
+    <string name="new_adult">New Adult</string>
+    <string name="fantasy">Fantasy</string>
+    <string name="short_story">Short Story</string>
+    <string name="teen_fiction">Teen Fiction</string>
+    <string name="historical_fiction">Historical Fiction</string>
+    <string name="mystery">Mystery</string>
+    <string name="thriller">Thriller</string>
+    <string name="sci_fi">Sci-Fi</string>
+    <string name="adventure">Adventure</string>
+    <string name="horror">Horror</string>
+    <string name="poetry">Poetry</string>
+    <string name="non_fiction">Non-Fiction</string>
+    <string name="book_title_1">The Shadow Kingdom</string>
+    <string name="book_author_1">Emma Stone</string>
+    <string name="book_title_2">Moonlight Romance</string>
+    <string name="book_author_2">Sophie Turner</string>
+    <string name="book_title_3">The Last Mystery</string>
+    <string name="book_author_3">John Carter</string>
+    <string name="book_title_4">Dark Whispers</string>
+    <string name="book_author_4">Victoria Black</string>
+    <string name="back_arrow">←</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="username">Username</string>
+    <string name="enter_username">Enter username</string>
+    <string name="email">Email</string>
+    <string name="enter_email">Enter email</string>
+    <string name="password">Password</string>
+    <string name="enter_password">Enter password</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="confirm_password_hint">Confirm password</string>
+    <string name="create_new_story">Create New Story</string>
+    <string name="upload_cover_image">Upload cover image</string>
+    <string name="enter_story_title">Enter your story title</string>
+    <string name="select_a_genre">Select a genre</string>
+    <string name="story_description_hint">Write a brief description of your story...</string>
+    <string name="save">Save</string>
+    <string name="back_button_description">Back</string>
+    <string name="upload_icon_description">Upload icon</string>
+    <string name="fantasy_adventure_title">My Fantasy Adventure</string>
+    <string name="chapter_1_title">Chapter 1: The Beginning</string>
+    <string name="story_prompt">Write your story here...</string>
+    <string name="publish">Publish</string>
+    <string name="profile_username">@storywriter</string>
+    <string name="profile_bio">Passionate writer and book lover. Love creating magical worlds and unforgettable characters.</string>
+    <string name="stories">Stories</string>
+    <string name="followers">Followers</string>
+    <string name="following">Following</string>
+    <string name="my_posts">My Posts</string>
+    <string name="post_1_title">My Fantasy Adventure</string>
+    <string name="post_1_likes">234 likes</string>
+    <string name="post_2_title">Romance in the City</string>
+    <string name="post_2_likes">189 likes</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="logout">Logout</string>
+    <string name="change_profile_picture">Change Profile Picture</string>
+    <string name="full_name">Full Name</string>
+    <string name="emma_richardson">Emma Richardson</string>
+    <string name="inklover23">inklover23</string>
+    <string name="bio">Bio</string>
+    <string name="bio_text">📚 Avid reader &amp; writer | Romance &amp; Fantasy enthusiast | Currently working on my first novel</string>
+    <string name="website">Website</string>
+    <string name="website_url">emmawrites.com</string>
+    <string name="email_address">emma.richardson@email.com</string>
+    <string name="save_changes">Save Changes</string>
+    <string name="cancel">Cancel</string>
+    <string name="write_title">Write</string>
+    <string name="new_story_button">+ New Story</string>
+    <string name="my_drafts_button">My Drafts</string>
+    <string name="recent_drafts_title">Recent Drafts</string>
+    <string name="untitled_story_1">Untitled Story 1</string>
+    <string name="draft_status">Draft</string>
+    <string name="lock_icon_description">Lock Icon</string>
+    <string name="book_cover_description">Book Cover</string>
+
+    <string-array name="search_genres">
+        <item>All</item>
+        <item>Romance</item>
+        <item>New Adult</item>
+        <item>Fantasy</item>
+        <item>Short Story</item>
+        <item>Teen Fiction</item>
+        <item>Historical Fiction</item>
+        <item>Mystery</item>
+        <item>Thriller</item>
+        <item>Sci-Fi</item>
+        <item>Adventure</item>
+        <item>Horror</item>
+        <item>Poetry</item>
+        <item>Non-Fiction</item>
+    </string-array>
+
+    <string-array name="story_genres">
+        <item>Select a genre</item>
+        <item>Fantasy</item>
+        <item>Science Fiction</item>
+        <item>Mystery</item>
+        <item>Romance</item>
+        <item>Horror</item>
+        <item>Thriller</item>
+        <item>Adventure</item>
+        <item>Teen Fiction</item>
+        <item>Poetry</item>
+        <item>Non-Fiction</item>
+        <item>New Adult</item>
+        <item>Short Story</item>
+        <item>Historical Fiction</item>
+    </string-array>
+</resources>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingTop="24dp"
+    android:background="@color/app_background">
+
+    <!-- SCROLL CONTENT ABOVE NAV BAR -->
+    <ScrollView
+        android:id="@+id/scrollArea"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/bottomNav"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- PROFILE IMAGE (Dynamic) -->
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/profileImage"
+                android:layout_width="100dp"
+                android:layout_height="100dp"
+                android:src="@drawable/ic_user"
+                android:contentDescription="@string/profile_username"
+                android:layout_gravity="center"
+                android:scaleType="centerCrop"
+                android:layout_marginTop="10dp"
+                app:shapeAppearanceOverlay="@style/CircleImage"
+                android:background="@color/surface" />
+
+            <!-- USERNAME -->
+            <TextView
+                android:id="@+id/username"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/profile_username"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:layout_gravity="center"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/primary_text" />
+
+            <!-- MY POSTS -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/my_posts"
+                android:textSize="16sp"
+                android:textColor="@color/primary_text"
+                android:layout_marginTop="25dp"/>
+
+            <!-- POSTS RECYCLERVIEW -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/storiesRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:nestedScrollingEnabled="false" />
+
+            <!-- EMPTY STATE -->
+            <TextView
+                android:id="@+id/emptyStoriesText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No published stories yet"
+                android:textSize="14sp"
+                android:textColor="@color/secondary_text"
+                android:gravity="center"
+                android:padding="20dp"
+                android:visibility="gone" />
+
+            <!-- EDIT PROFILE -->
+            <Button
+                android:id="@+id/editProfileBtn"
+                android:layout_width="match_parent"
+                android:layout_height="55dp"
+                android:text="@string/edit_profile"
+                android:textColor="@color/primary_text"
+                android:textSize="16sp"
+                android:backgroundTint="@color/button_secondary_background"
+                android:layout_marginTop="20dp"/>
+
+            <!-- LOGOUT -->
+            <Button
+                android:id="@+id/logoutBtn"
+                android:layout_width="match_parent"
+                android:layout_height="55dp"
+                android:text="@string/logout"
+                android:textColor="@color/error_red"
+                android:textSize="16sp"
+                android:backgroundTint="@color/button_secondary_background"
+                android:layout_marginTop="10dp"/>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Bottom Navigation -->
+    <LinearLayout
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_alignParentBottom="true"
+        android:background="@color/surface"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:elevation="8dp">
+
+        <ImageView
+            android:id="@+id/navHome"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_home"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navSearch"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_search"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navLibrary"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_menu_book"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navWrite"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_feather"
+            app:tint="@color/secondary_text" />
+
+        <ImageView
+            android:id="@+id/navProfile"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:src="@drawable/ic_user"
+            app:tint="@color/blue_accent" />
+
+    </LinearLayout>
+
+</RelativeLayout>
