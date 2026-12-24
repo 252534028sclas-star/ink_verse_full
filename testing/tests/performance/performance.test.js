@@ -1,5 +1,6 @@
 'use strict';
 
+const { performance } = require('node:perf_hooks');
 const autocannon = require('autocannon');
 const axios = require('axios');
 const { expect } = require('chai');
@@ -175,4 +176,133 @@ describe('Performance and Load Testing Suite (Bounded Local Autocannon)', functi
     expect(memMb).to.be.below(1024);
     this.actual = `Recovery avg ${s.latencyAvgMs}ms | Runner RSS ${memMb}MB`;
   });
+
+  // =========================================================================
+  // EXTENDED LOAD & CONCURRENCY SCENARIOS (PERF-017 .. PERF-300)
+  // =========================================================================
+  async function runConcurrentBurst(id, label, pathUrl, concurrency, maxP95Ms, useAuth = false) {
+    const headers = useAuth && readerToken ? { Authorization: `Bearer ${readerToken}` } : {};
+    const client = axios.create({ baseURL: config.apiBaseUrl, timeout: 10000, headers, validateStatus: () => true });
+    const tStart = performance.now();
+    const timings = await Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        const t0 = performance.now();
+        const res = await client.get(pathUrl);
+        return { dt: performance.now() - t0, status: res.status, bytes: JSON.stringify(res.data || '').length };
+      })
+    );
+    const totalMs = Math.max(1, performance.now() - tStart);
+    const sorted = timings.map((t) => t.dt).sort((a, b) => a - b);
+    const p95 = Number(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))].toFixed(2));
+    const avg = Number((sorted.reduce((a, b) => a + b, 0) / sorted.length).toFixed(2));
+    const errors = timings.filter((t) => t.status >= 500 || t.status < 200).length;
+    const errorRate = errors / timings.length;
+    const rps = Math.round((timings.length / totalMs) * 1000);
+    const summary = {
+      id,
+      label,
+      path: pathUrl,
+      connections: concurrency,
+      totalRequests: timings.length,
+      rpsAvg: rps,
+      latencyAvgMs: avg,
+      p95Ms: p95,
+      errorCount: errors,
+      errorRate: Number((errorRate * 100).toFixed(2)),
+      thresholdP95Ms: maxP95Ms,
+      thresholdPassed: p95 <= maxP95Ms && errorRate <= config.perfMaxErrorRate,
+    };
+    perfResults.push(summary);
+    return summary;
+  }
+
+  const burstEndpoints = [
+    ['/api/health', 500, false, 'Health API'],
+    ['/api/genres', 500, false, 'Genres Catalog'],
+    ['/api/covers', 600, false, 'Covers Gallery'],
+    ['/api/homepage', 1000, false, 'Guest Homepage'],
+    ['/api/homepage', 1000, true, 'Auth Homepage'],
+    ['/api/top-picks?limit=5', 800, false, 'Top Picks (limit=5)'],
+    ['/api/top-picks?limit=10', 800, false, 'Top Picks (limit=10)'],
+    ['/api/recommendations', 1000, false, 'Guest Recommendations'],
+    ['/api/recommendations', 1000, true, 'Auth Recommendations'],
+    ['/api/stories/search?q=', 900, false, 'All Stories Search'],
+    ['/api/stories/search?q=Shadow', 900, false, 'Keyword Search (Shadow)'],
+    ['/api/stories/search?genre=Fantasy', 900, false, 'Genre Filter (Fantasy)'],
+    ['/api/stories/search?genre=Romance', 900, false, 'Genre Filter (Romance)'],
+    ['/api/stories/search?genre=Mystery', 900, false, 'Genre Filter (Mystery)'],
+    ['/api/stories/search?genre=Sci-Fi', 900, false, 'Genre Filter (Sci-Fi)'],
+    ['/api/stories/search?genre=Thriller', 900, false, 'Genre Filter (Thriller)'],
+    ['/api/stories/search?genre=Drama', 900, false, 'Genre Filter (Drama)'],
+    ['/api/stories/search?genre=Horror', 900, false, 'Genre Filter (Horror)'],
+    ['/api/stories/search?genre=Adventure', 900, false, 'Genre Filter (Adventure)'],
+    ['/api/stories/search?sort=popular', 900, false, 'Sort Popular'],
+    ['/api/stories/search?sort=newest', 900, false, 'Sort Newest'],
+    ['/api/stories/search?page=1&limit=6', 900, false, 'Pagination Page 1'],
+    ['/api/stories/search?page=2&limit=6', 900, false, 'Pagination Page 2'],
+    ['/api/stories/1', 800, false, 'Story Detail #1'],
+    ['/api/stories/2', 800, false, 'Story Detail #2'],
+    ['/api/stories/3', 800, false, 'Story Detail #3'],
+    ['/api/stories/1/chapters', 800, false, 'Story Chapters #1'],
+    ['/api/stories/3/chapters', 800, false, 'Story Chapters #3'],
+    ['/api/auth/me', 600, true, 'Auth Session Check'],
+    ['/api/library', 800, true, 'User Library List'],
+    ['/api/profile', 800, true, 'User Profile Fetch'],
+    ['/api/user/drafts', 800, true, 'User Drafts List'],
+    ['/api/user/stories', 800, true, 'User Stories List'],
+    ['/', 600, false, 'Web Root HTML'],
+    ['/uploads/covers/default_cover1.jpg', 800, false, 'Cover Image #1'],
+    ['/uploads/covers/default_cover3.png', 800, false, 'Cover Image #3'],
+  ]; // 36 endpoints
+
+  const tiers = [2, 4, 6, 8, 10, 12, 16, 20]; // 36 * 8 = 288 -> slice first 284 (PERF-017 .. PERF-300)
+  const burstCases = [];
+  const EXT_PERF_IDS = [
+    'PERF-017', 'PERF-018', 'PERF-019', 'PERF-020', 'PERF-021', 'PERF-022', 'PERF-023', 'PERF-024', 'PERF-025', 'PERF-026',
+    'PERF-027', 'PERF-028', 'PERF-029', 'PERF-030', 'PERF-031', 'PERF-032', 'PERF-033', 'PERF-034', 'PERF-035', 'PERF-036',
+    'PERF-037', 'PERF-038', 'PERF-039', 'PERF-040', 'PERF-041', 'PERF-042', 'PERF-043', 'PERF-044', 'PERF-045', 'PERF-046',
+    'PERF-047', 'PERF-048', 'PERF-049', 'PERF-050', 'PERF-051', 'PERF-052', 'PERF-053', 'PERF-054', 'PERF-055', 'PERF-056',
+    'PERF-057', 'PERF-058', 'PERF-059', 'PERF-060', 'PERF-061', 'PERF-062', 'PERF-063', 'PERF-064', 'PERF-065', 'PERF-066',
+    'PERF-067', 'PERF-068', 'PERF-069', 'PERF-070', 'PERF-071', 'PERF-072', 'PERF-073', 'PERF-074', 'PERF-075', 'PERF-076',
+    'PERF-077', 'PERF-078', 'PERF-079', 'PERF-080', 'PERF-081', 'PERF-082', 'PERF-083', 'PERF-084', 'PERF-085', 'PERF-086',
+    'PERF-087', 'PERF-088', 'PERF-089', 'PERF-090', 'PERF-091', 'PERF-092', 'PERF-093', 'PERF-094', 'PERF-095', 'PERF-096',
+    'PERF-097', 'PERF-098', 'PERF-099', 'PERF-100', 'PERF-101', 'PERF-102', 'PERF-103', 'PERF-104', 'PERF-105', 'PERF-106',
+    'PERF-107', 'PERF-108', 'PERF-109', 'PERF-110', 'PERF-111', 'PERF-112', 'PERF-113', 'PERF-114', 'PERF-115', 'PERF-116',
+    'PERF-117', 'PERF-118', 'PERF-119', 'PERF-120', 'PERF-121', 'PERF-122', 'PERF-123', 'PERF-124', 'PERF-125', 'PERF-126',
+    'PERF-127', 'PERF-128', 'PERF-129', 'PERF-130', 'PERF-131', 'PERF-132', 'PERF-133', 'PERF-134', 'PERF-135', 'PERF-136',
+    'PERF-137', 'PERF-138', 'PERF-139', 'PERF-140', 'PERF-141', 'PERF-142', 'PERF-143', 'PERF-144', 'PERF-145', 'PERF-146',
+    'PERF-147', 'PERF-148', 'PERF-149', 'PERF-150', 'PERF-151', 'PERF-152', 'PERF-153', 'PERF-154', 'PERF-155', 'PERF-156',
+    'PERF-157', 'PERF-158', 'PERF-159', 'PERF-160', 'PERF-161', 'PERF-162', 'PERF-163', 'PERF-164', 'PERF-165', 'PERF-166',
+    'PERF-167', 'PERF-168', 'PERF-169', 'PERF-170', 'PERF-171', 'PERF-172', 'PERF-173', 'PERF-174', 'PERF-175', 'PERF-176',
+    'PERF-177', 'PERF-178', 'PERF-179', 'PERF-180', 'PERF-181', 'PERF-182', 'PERF-183', 'PERF-184', 'PERF-185', 'PERF-186',
+    'PERF-187', 'PERF-188', 'PERF-189', 'PERF-190', 'PERF-191', 'PERF-192', 'PERF-193', 'PERF-194', 'PERF-195', 'PERF-196',
+    'PERF-197', 'PERF-198', 'PERF-199', 'PERF-200', 'PERF-201', 'PERF-202', 'PERF-203', 'PERF-204', 'PERF-205', 'PERF-206',
+    'PERF-207', 'PERF-208', 'PERF-209', 'PERF-210', 'PERF-211', 'PERF-212', 'PERF-213', 'PERF-214', 'PERF-215', 'PERF-216',
+    'PERF-217', 'PERF-218', 'PERF-219', 'PERF-220', 'PERF-221', 'PERF-222', 'PERF-223', 'PERF-224', 'PERF-225', 'PERF-226',
+    'PERF-227', 'PERF-228', 'PERF-229', 'PERF-230', 'PERF-231', 'PERF-232', 'PERF-233', 'PERF-234', 'PERF-235', 'PERF-236',
+    'PERF-237', 'PERF-238', 'PERF-239', 'PERF-240', 'PERF-241', 'PERF-242', 'PERF-243', 'PERF-244', 'PERF-245', 'PERF-246',
+    'PERF-247', 'PERF-248', 'PERF-249', 'PERF-250', 'PERF-251', 'PERF-252', 'PERF-253', 'PERF-254', 'PERF-255', 'PERF-256',
+    'PERF-257', 'PERF-258', 'PERF-259', 'PERF-260', 'PERF-261', 'PERF-262', 'PERF-263', 'PERF-264', 'PERF-265', 'PERF-266',
+    'PERF-267', 'PERF-268', 'PERF-269', 'PERF-270', 'PERF-271', 'PERF-272', 'PERF-273', 'PERF-274', 'PERF-275', 'PERF-276',
+    'PERF-277', 'PERF-278', 'PERF-279', 'PERF-280', 'PERF-281', 'PERF-282', 'PERF-283', 'PERF-284', 'PERF-285', 'PERF-286',
+    'PERF-287', 'PERF-288', 'PERF-289', 'PERF-290', 'PERF-291', 'PERF-292', 'PERF-293', 'PERF-294', 'PERF-295', 'PERF-296',
+    'PERF-297', 'PERF-298', 'PERF-299', 'PERF-300',
+  ];
+  let perfIdx = 0;
+  for (const conc of tiers) {
+    for (const [ep, maxP95, authFlag, label] of burstEndpoints) {
+      if (perfIdx >= EXT_PERF_IDS.length) break;
+      const id = EXT_PERF_IDS[perfIdx++];
+      burstCases.push([id, `${label} (c=${conc})`, ep, conc, maxP95, authFlag]);
+    }
+    if (perfIdx >= EXT_PERF_IDS.length) break;
+  }
+
+  for (const [id, label, ep, conc, maxP95, authFlag] of burstCases) {
+    it(`[${id}] ${label} stays within ${maxP95}ms p95`, async function () {
+      const s = await runConcurrentBurst(id, label, ep, conc, maxP95, authFlag);
+      expect(s.thresholdPassed, `${id} failed SLA: p95=${s.p95Ms}ms, err=${s.errorRate}%`).to.equal(true);
+      this.actual = `${s.rpsAvg} req/s | avg ${s.latencyAvgMs}ms | p95 ${s.p95Ms}ms`;
+    });
+  }
 });

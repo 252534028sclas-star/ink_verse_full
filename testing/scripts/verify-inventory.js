@@ -5,15 +5,15 @@ const path = require('node:path');
 const { config } = require('../config/env');
 
 const MIN_TARGETS = {
-  WEB: 80,
-  AND: 80,
+  WEB: 300,
+  AND: 300,
   API: 70,
   DB: 25,
   INT: 30,
   VAL: 30,
   AUTH: 20,
-  SEC: 25,
-  PERF: 15,
+  SEC: 300,
+  PERF: 300,
   ACC: 15,
   REL: 10,
   AI: 0,

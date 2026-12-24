@@ -51,7 +51,7 @@ while ($row = $result->fetch_assoc()) {
         "title" => $row['title'],
         "description" => $row['description'],
         "cover_image_url" => !empty($row['cover_image']) 
-            ? "https://routing-plenty-washroom.ngrok-free.dev/inkverse/uploads/" . $row['cover_image']
+            ? $media_base_url . "/inkverse/inkverse/uploads/" . ltrim($row['cover_image'], '/')
             : "",
         "created_at" => $row['created_at'],
         "status" => $row['status'],

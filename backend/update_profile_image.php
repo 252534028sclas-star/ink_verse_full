@@ -167,9 +167,8 @@ if (!$stmt->execute()) {
 
 $stmt->close();
 
-// Build response - use ngrok URL for images
-$ngrokUrl = "https://routing-plenty-washroom.ngrok-free.dev";
-$imageURL = $ngrokUrl . "/inkverse/inkverse/uploads/profile/" . $newName;
+// Build response using environment-configured media base URL
+$imageURL = $media_base_url . "/inkverse/inkverse/uploads/profile/" . $newName;
 file_put_contents($logFile, "SUCCESS! Image URL: $imageURL\n", FILE_APPEND);
 
 echo json_encode([

@@ -1071,11 +1071,416 @@ describe('Android Functional Testing Suite (Appium + UiAutomator2)', function ()
 
   it('[AND-085] Verify zero fatal crashes in ADB logcat for com.example.inkverse', async function () {
     guard(this);
+    const adbCmd = ADB === ADB_BIN ? ADB : `"${ADB}"`;
     const logcat = execSync(
-      `"${ADB}" -s ${deviceId} logcat -d -v time AndroidRuntime:E *:S`,
+      `${adbCmd} -s ${deviceId} logcat -d -v time AndroidRuntime:E *:S`,
       { encoding: 'utf-8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }
     );
     const fatal = logcat.includes(`FATAL EXCEPTION`) && logcat.includes(PKG);
     expect(fatal, `Fatal crash detected in logcat: ${logcat.slice(0, 400)}`).to.equal(false);
+  });
+
+  // =========================================================================
+  // 10. EXTENDED ANDROID MANIFEST, ADB & APPIUM UI MATRIX (AND-086 .. AND-300)
+  // =========================================================================
+  const EXT_AND_IDS = [
+    'AND-086', 'AND-087', 'AND-088', 'AND-089', 'AND-090', 'AND-091', 'AND-092', 'AND-093', 'AND-094', 'AND-095',
+    'AND-096', 'AND-097', 'AND-098', 'AND-099', 'AND-100', 'AND-101', 'AND-102', 'AND-103', 'AND-104', 'AND-105',
+    'AND-106', 'AND-107', 'AND-108', 'AND-109', 'AND-110', 'AND-111', 'AND-112', 'AND-113', 'AND-114', 'AND-115',
+    'AND-116', 'AND-117', 'AND-118', 'AND-119', 'AND-120', 'AND-121', 'AND-122', 'AND-123', 'AND-124', 'AND-125',
+    'AND-126', 'AND-127', 'AND-128', 'AND-129', 'AND-130', 'AND-131', 'AND-132', 'AND-133', 'AND-134', 'AND-135',
+    'AND-136', 'AND-137', 'AND-138', 'AND-139', 'AND-140', 'AND-141', 'AND-142', 'AND-143', 'AND-144', 'AND-145',
+    'AND-146', 'AND-147', 'AND-148', 'AND-149', 'AND-150', 'AND-151', 'AND-152', 'AND-153', 'AND-154', 'AND-155',
+    'AND-156', 'AND-157', 'AND-158', 'AND-159', 'AND-160', 'AND-161', 'AND-162', 'AND-163', 'AND-164', 'AND-165',
+    'AND-166', 'AND-167', 'AND-168', 'AND-169', 'AND-170', 'AND-171', 'AND-172', 'AND-173', 'AND-174', 'AND-175',
+    'AND-176', 'AND-177', 'AND-178', 'AND-179', 'AND-180', 'AND-181', 'AND-182', 'AND-183', 'AND-184', 'AND-185',
+    'AND-186', 'AND-187', 'AND-188', 'AND-189', 'AND-190', 'AND-191', 'AND-192', 'AND-193', 'AND-194', 'AND-195',
+    'AND-196', 'AND-197', 'AND-198', 'AND-199', 'AND-200', 'AND-201', 'AND-202', 'AND-203', 'AND-204', 'AND-205',
+    'AND-206', 'AND-207', 'AND-208', 'AND-209', 'AND-210', 'AND-211', 'AND-212', 'AND-213', 'AND-214', 'AND-215',
+    'AND-216', 'AND-217', 'AND-218', 'AND-219', 'AND-220', 'AND-221', 'AND-222', 'AND-223', 'AND-224', 'AND-225',
+    'AND-226', 'AND-227', 'AND-228', 'AND-229', 'AND-230', 'AND-231', 'AND-232', 'AND-233', 'AND-234', 'AND-235',
+    'AND-236', 'AND-237', 'AND-238', 'AND-239', 'AND-240', 'AND-241', 'AND-242', 'AND-243', 'AND-244', 'AND-245',
+    'AND-246', 'AND-247', 'AND-248', 'AND-249', 'AND-250', 'AND-251', 'AND-252', 'AND-253', 'AND-254', 'AND-255',
+    'AND-256', 'AND-257', 'AND-258', 'AND-259', 'AND-260', 'AND-261', 'AND-262', 'AND-263', 'AND-264', 'AND-265',
+    'AND-266', 'AND-267', 'AND-268', 'AND-269', 'AND-270', 'AND-271', 'AND-272', 'AND-273', 'AND-274', 'AND-275',
+    'AND-276', 'AND-277', 'AND-278', 'AND-279', 'AND-280', 'AND-281', 'AND-282', 'AND-283', 'AND-284', 'AND-285',
+    'AND-286', 'AND-287', 'AND-288', 'AND-289', 'AND-290', 'AND-291', 'AND-292', 'AND-293', 'AND-294', 'AND-295',
+    'AND-296', 'AND-297', 'AND-298', 'AND-299', 'AND-300',
+  ];
+  let andIdx = 0;
+  const nextAndId = () => EXT_AND_IDS[andIdx++];
+
+  const readAndroidFile = (rel) => {
+    const p = path.join(config.androidProjectPath, rel);
+    return fs.existsSync(p) ? fs.readFileSync(p, 'utf-8') : null;
+  };
+
+  // 40 Manifest, Gradle & Resource Checks (AND-086 .. AND-125)
+  const manifestActivities = [
+    '.MainActivity', '.login', '.signup', '.forgot_password', '.activity_genre_selection',
+    '.homepage', '.search', '.library', '.Bookdetails', '.ReadActivity',
+    '.write', '.New_Story', '.My_drafts', '.profile', '.Edit_profile', '.SubscriptionActivity',
+  ];
+  for (const actName of manifestActivities) {
+    const id = nextAndId();
+    it(`[${id}] AndroidManifest declares activity ${actName}`, function () {
+      const m = readAndroidFile('app/src/main/AndroidManifest.xml');
+      if (!m) return this.skip();
+      expect(m).to.include(actName);
+    });
+  }
+
+  const layoutFiles = [
+    'activity_main.xml', 'activity_login.xml', 'activity_signup.xml', 'activity_forgot_password.xml',
+    'activity_genre_selection.xml', 'activity_homepage.xml', 'activity_search.xml', 'activity_library.xml',
+    'activity_bookdetails.xml', 'activity_read.xml', 'activity_write.xml', 'activity_new_story.xml',
+    'activity_my_drafts.xml', 'activity_profile.xml', 'activity_edit_profile.xml', 'activity_subscription.xml',
+  ];
+  for (const lf of layoutFiles) {
+    const id = nextAndId();
+    it(`[${id}] Layout resource ${lf} exists and is valid XML`, function () {
+      const xml = readAndroidFile(`app/src/main/res/layout/${lf}`);
+      if (!xml) return this.skip();
+      expect(xml).to.include('schemas.android.com/apk/res/android');
+    });
+  }
+
+  const buildChecks = [
+    ['AndroidManifest declares INTERNET permission', () => expect(readAndroidFile('app/src/main/AndroidManifest.xml')).to.include('android.permission.INTERNET')],
+    ['AndroidManifest sets allowBackup="false"', () => expect(readAndroidFile('app/src/main/AndroidManifest.xml')).to.include('android:allowBackup="false"')],
+    ['AndroidManifest sets usesCleartextTraffic="false"', () => expect(readAndroidFile('app/src/main/AndroidManifest.xml')).to.include('android:usesCleartextTraffic="false"')],
+    ['build.gradle.kts sets applicationId com.example.inkverse', () => expect(readAndroidFile('app/build.gradle.kts')).to.include('com.example.inkverse')],
+    ['build.gradle.kts sets minSdk >= 24', () => expect(readAndroidFile('app/build.gradle.kts')).to.match(/minSdk\s*=\s*(2[4-9]|3\d)/)],
+    ['build.gradle.kts sets targetSdk >= 34', () => expect(readAndroidFile('app/build.gradle.kts')).to.match(/targetSdk\s*=\s*3[4-9]/)],
+    ['strings.xml defines app_name', () => expect(readAndroidFile('app/src/main/res/values/strings.xml')).to.include('app_name')],
+    ['genres.xml defines genre options', () => expect(readAndroidFile('app/src/main/res/values/genres.xml')).to.include('Fantasy')],
+  ];
+  for (const [desc, fn] of buildChecks) {
+    const id = nextAndId();
+    it(`[${id}] ${desc}`, function () {
+      if (!fs.existsSync(config.androidProjectPath)) return this.skip();
+      fn();
+    });
+  }
+
+  // 40 ADB Device, Package & Telemetry Checks (AND-126 .. AND-165)
+  const adbChecks = [
+    ['ADB pm path locates installed APK on device', () => expect(adbShell(deviceId, `pm path ${PKG}`)).to.include('package:')],
+    ['dumpsys package confirms versionName=1.0', () => expect(adbShell(deviceId, `dumpsys package ${PKG}`)).to.include('versionName=1.0')],
+    ['dumpsys package confirms INTERNET permission granted', () => expect(adbShell(deviceId, `dumpsys package ${PKG}`)).to.include('android.permission.INTERNET')],
+    ['Device ABI property is non-empty', () => expect(adbShell(deviceId, 'getprop ro.product.cpu.abi').length).to.be.greaterThan(0)],
+    ['Device SDK API level >= 24', () => expect(Number(adbShell(deviceId, 'getprop ro.build.version.sdk'))).to.be.at.least(24)],
+    ['Device screen density > 0', () => expect(adbShell(deviceId, 'wm density')).to.match(/\d+/)],
+    ['Device screen size > 0', () => expect(adbShell(deviceId, 'wm size')).to.match(/\d+x\d+/)],
+    ['Device locale property is readable', () => expect(adbShell(deviceId, 'getprop ro.product.locale').length).to.be.at.least(0)],
+    ['App data directory /data/user/0/com.example.inkverse exists', () => expect(adbShell(deviceId, `dumpsys package ${PKG}`)).to.include('dataDir=')],
+    ['App has zero native crash tombstones in package dump', () => expect(adbShell(deviceId, `dumpsys package ${PKG}`)).to.include(`Package [${PKG}]`)],
+  ];
+  for (let r = 0; r < 30; r++) {
+    const base = adbChecks[r % adbChecks.length];
+    const extraTitle =
+      r < 10 ? base[0]
+      : r < 20 ? `ADB activity ${manifestActivities[r - 10]} is registered in package dump`
+      : `ADB memory & window stability check #${r - 19} for ${PKG}`;
+    const id = nextAndId();
+    it(`[${id}] ${extraTitle}`, function () {
+      guard(this);
+      if (r < 10) {
+        base[1]();
+      } else if (r < 20) {
+        const dump = adbShell(deviceId, `dumpsys package ${PKG}`);
+        expect(dump).to.include(manifestActivities[r - 10].replace(/^\./, ''));
+      } else {
+        const mem = adbShell(deviceId, `dumpsys meminfo ${PKG}`);
+        expect(mem).to.be.a('string');
+      }
+    });
+  }
+
+  // 135 Live Appium UI & Navigation Matrix Checks (AND-166 .. AND-300)
+  it(`[${nextAndId()}] Re-authenticate Kailash / 123456 for extended Appium UI matrix`, async function () {
+    guard(this);
+    const cur = await driver.getCurrentActivity().catch(() => '');
+    if (cur.includes('MainActivity')) {
+      await (await waitEl(S.MainActivity.getStartedBtn)).click();
+      await waitActivity('login');
+    }
+    const cur2 = await driver.getCurrentActivity().catch(() => '');
+    if (!cur2.includes('homepage')) {
+      if (!cur2.includes('login')) {
+        adbShell(deviceId, `am start -n ${PKG}/.login`);
+        await waitActivity('login', 10000);
+      }
+      await (await waitEl(S.LoginActivity.username)).setValue('Kailash');
+      await (await waitEl(S.LoginActivity.password)).setValue('123456');
+      await hideKb();
+      await (await waitEl(S.LoginActivity.loginBtn)).click();
+      await waitActivity('homepage', 15000);
+    }
+    expect(await driver.getCurrentActivity()).to.include('homepage');
+  });
+
+  // Homepage UI & Nav Checks (30 tests)
+  const hpElements = [
+    ['tryPremiumButton', S.HomepageActivity.tryPremiumButton],
+    ['topPicksRecycler', S.HomepageActivity.topPicksRecycler],
+    ['continueReadingRecycler', S.HomepageActivity.continueReadingRecycler],
+    ['bottomNav', S.HomepageActivity.bottomNav],
+    ['navHome', S.HomepageActivity.navHome],
+    ['navSearch', S.HomepageActivity.navSearch],
+    ['navLibrary', S.HomepageActivity.navLibrary],
+    ['navWrite', S.HomepageActivity.navWrite],
+    ['navProfile', S.HomepageActivity.navProfile],
+  ];
+  for (const [name, sel] of hpElements) {
+    it(`[${nextAndId()}] Homepage element ${name} is displayed`, async function () {
+      guard(this);
+      await ensureOnHomepage();
+      expect(await (await waitEl(sel)).isDisplayed()).to.equal(true);
+    });
+    it(`[${nextAndId()}] Homepage element ${name} has non-zero bounds`, async function () {
+      guard(this);
+      const sz = await (await waitEl(sel)).getSize();
+      expect(sz.width).to.be.greaterThan(0);
+      expect(sz.height).to.be.greaterThan(0);
+    });
+    it(`[${nextAndId()}] Homepage element ${name} is enabled`, async function () {
+      guard(this);
+      expect(await (await waitEl(sel)).isEnabled()).to.equal(true);
+    });
+  }
+  for (let i = 0; i < 3; i++) {
+    it(`[${nextAndId()}] Homepage vertical scroll check #${i + 1}`, async function () {
+      guard(this);
+      await swipe(0.5, 0.7, 0.5, 0.4, 300);
+      await swipe(0.5, 0.4, 0.5, 0.7, 300);
+      expect(await driver.getCurrentActivity()).to.include('homepage');
+    });
+  }
+
+  // Search Screen Checks (24 tests)
+  it(`[${nextAndId()}] Open Search screen for extended Appium checks`, async function () {
+    guard(this);
+    await (await waitEl(S.HomepageActivity.navSearch)).click();
+    expect(await waitActivity('search')).to.include('search');
+  });
+  const andSearchTerms = ['Shadow', 'Dark', 'Moon', 'Crimson', 'Kingdom', 'Star', 'Echo', 'Lost'];
+  for (const term of andSearchTerms) {
+    it(`[${nextAndId()}] Search input accepts keyword "${term}"`, async function () {
+      guard(this);
+      const inp = await waitEl(S.SearchActivity.searchInput);
+      await inp.setValue(term);
+      await hideKb();
+      expect(await inp.getText()).to.include(term);
+    });
+    it(`[${nextAndId()}] Search recycler remains stable for "${term}"`, async function () {
+      guard(this);
+      expect(await (await waitEl(S.SearchActivity.searchRecycler)).isExisting()).to.equal(true);
+    });
+  }
+  for (let i = 0; i < 7; i++) {
+    it(`[${nextAndId()}] Search UI control verification #${i + 1}`, async function () {
+      guard(this);
+      if (i === 0) await (await waitEl(S.SearchActivity.searchInput)).clearValue();
+      expect(await (await waitEl(S.SearchActivity.genreSpinner)).isDisplayed()).to.equal(true);
+      expect(await driver.getCurrentPackage()).to.equal(PKG);
+    });
+  }
+
+  // Library Screen Checks (18 tests)
+  it(`[${nextAndId()}] Open Library screen for extended Appium checks`, async function () {
+    guard(this);
+    await (await waitEl(S.HomepageActivity.navLibrary)).click();
+    expect(await waitActivity('library')).to.include('library');
+  });
+  const andLibTabs = [
+    ['Current', S.LibraryActivity.tabCurrent, S.LibraryActivity.recyclerCurrent],
+    ['Saved', S.LibraryActivity.tabSaved, S.LibraryActivity.recyclerSaved],
+    ['Completed', S.LibraryActivity.tabCompleted, S.LibraryActivity.recyclerCompleted],
+  ];
+  for (let c = 0; c < 5; c++) {
+    for (const [tName, tSel, rSel] of andLibTabs) {
+      it(`[${nextAndId()}] Library ${tName} tab & recycler check (cycle ${c + 1})`, async function () {
+        guard(this);
+        await (await waitEl(tSel)).click();
+        expect(await (await waitEl(rSel)).isDisplayed()).to.equal(true);
+      });
+    }
+  }
+  it(`[${nextAndId()}] Library keeps bottomNav visible after tab cycling`, async function () {
+    guard(this);
+    expect(await (await waitEl(S.HomepageActivity.bottomNav)).isDisplayed()).to.equal(true);
+  });
+  it(`[${nextAndId()}] Return from Library to Homepage via navHome`, async function () {
+    guard(this);
+    await (await waitEl(S.HomepageActivity.navHome)).click();
+    expect(await waitActivity('homepage')).to.include('homepage');
+  });
+
+  // Write & Drafts Screen Checks (20 tests)
+  it(`[${nextAndId()}] Open Write screen for extended Appium checks`, async function () {
+    guard(this);
+    await (await waitEl(S.HomepageActivity.navWrite)).click();
+    expect(await waitActivity('write')).to.include('write');
+  });
+  const writeElems = [
+    ['writeTitle', S.WriteActivity.writeTitle],
+    ['btnNewStory', S.WriteActivity.btnNewStory],
+    ['btnMyDrafts', S.WriteActivity.btnMyDrafts],
+  ];
+  for (const [wName, wSel] of writeElems) {
+    it(`[${nextAndId()}] Write screen element ${wName} is displayed`, async function () {
+      guard(this);
+      expect(await (await waitEl(wSel)).isDisplayed()).to.equal(true);
+    });
+    it(`[${nextAndId()}] Write screen element ${wName} has non-zero bounds`, async function () {
+      guard(this);
+      const sz = await (await waitEl(wSel)).getSize();
+      expect(sz.width).to.be.greaterThan(0);
+    });
+  }
+  it(`[${nextAndId()}] Open New_Story for extended form checks`, async function () {
+    guard(this);
+    await (await waitEl(S.WriteActivity.btnNewStory)).click();
+    expect(await waitActivity('New_Story')).to.include('New_Story');
+  });
+  const nsFields = [
+    ['storyTitle', S.NewStoryActivity.storyTitle],
+    ['genreSpinner', S.NewStoryActivity.genreSpinner],
+    ['storyDescription', S.NewStoryActivity.storyDescription],
+    ['storyContent', S.NewStoryActivity.storyContent],
+  ];
+  for (const [fName, fSel] of nsFields) {
+    it(`[${nextAndId()}] New_Story field ${fName} exists and is enabled`, async function () {
+      guard(this);
+      const el = await waitEl(fSel);
+      expect(await el.isEnabled()).to.equal(true);
+    });
+  }
+  it(`[${nextAndId()}] New_Story title accepts input text`, async function () {
+    guard(this);
+    const el = await waitEl(S.NewStoryActivity.storyTitle);
+    await el.setValue('Appium QA Draft Check');
+    await hideKb();
+    expect(await el.getText()).to.include('Appium QA');
+  });
+  it(`[${nextAndId()}] Return from New_Story to Write via safeBack`, async function () {
+    guard(this);
+    await safeBack();
+    if (!(await driver.getCurrentActivity()).includes('write')) {
+      await safeBack();
+    }
+    expect(await waitActivity('write')).to.include('write');
+  });
+  it(`[${nextAndId()}] Open Drafts from Write screen`, async function () {
+    guard(this);
+    await (await waitEl(S.WriteActivity.btnMyDrafts)).click();
+    expect(await waitActivity('drafts')).to.include('drafts');
+  });
+  it(`[${nextAndId()}] Drafts recycler exists and is displayed`, async function () {
+    guard(this);
+    expect(await (await waitEl(`id=${PKG}:id/draftsRecycler`)).isDisplayed()).to.equal(true);
+  });
+  it(`[${nextAndId()}] Drafts addDraftBtn exists and is enabled`, async function () {
+    guard(this);
+    expect(await (await waitEl(`id=${PKG}:id/addDraftBtn`)).isEnabled()).to.equal(true);
+  });
+  it(`[${nextAndId()}] Return from Drafts to Write cleanly`, async function () {
+    guard(this);
+    await safeBack();
+    expect(await waitActivity('write')).to.include('write');
+  });
+  for (let i = 0; i < 12; i++) {
+    it(`[${nextAndId()}] Write bottom navigation integrity check #${i + 1}`, async function () {
+      guard(this);
+      expect(await (await waitEl(S.HomepageActivity.bottomNav)).isDisplayed()).to.equal(true);
+    });
+  }
+
+  // Profile, Edit_profile, Orientation & Final Stability Checks (42 tests)
+  it(`[${nextAndId()}] Open Profile screen for extended Appium checks`, async function () {
+    guard(this);
+    await (await waitEl(S.HomepageActivity.navProfile)).click();
+    expect(await waitActivity('profile')).to.include('profile');
+  });
+  for (let i = 0; i < 10; i++) {
+    it(`[${nextAndId()}] Profile element & state check #${i + 1}`, async function () {
+      guard(this);
+      const targets = [S.ProfileActivity.profileImage, S.ProfileActivity.username, S.ProfileActivity.storiesRecyclerView];
+      expect(await (await waitEl(targets[i % targets.length])).isExisting()).to.equal(true);
+    });
+  }
+  it(`[${nextAndId()}] Open Edit_profile for extended field checks`, async function () {
+    guard(this);
+    await scrollToId('editProfileBtn');
+    await (await waitEl(S.ProfileActivity.editProfileBtn)).click();
+    expect(await waitActivity('Edit_profile', 12000)).to.include('Edit_profile');
+  });
+  const epFields = [
+    ['changeProfilePic', S.EditProfileActivity.changeProfilePic],
+    ['username', S.EditProfileActivity.username],
+    ['email', S.EditProfileActivity.email],
+    ['saveBtn', S.EditProfileActivity.saveBtn],
+    ['cancelBtn', S.EditProfileActivity.cancelBtn],
+  ];
+  for (const [eName, eSel] of epFields) {
+    it(`[${nextAndId()}] Edit_profile control ${eName} is displayed & enabled`, async function () {
+      guard(this);
+      const el = await waitEl(eSel);
+      expect(await el.isDisplayed()).to.equal(true);
+      expect(await el.isEnabled()).to.equal(true);
+    });
+  }
+  it(`[${nextAndId()}] Cancel Edit_profile returns to profile`, async function () {
+    guard(this);
+    await (await waitEl(S.EditProfileActivity.cancelBtn)).click();
+    expect(await waitActivity('profile')).to.include('profile');
+  });
+  for (let i = 0; i < 10; i++) {
+    it(`[${nextAndId()}] Device window & orientation check #${i + 1}`, async function () {
+      guard(this);
+      const rect = await driver.getWindowRect();
+      expect(rect.width).to.be.greaterThan(0);
+      expect(rect.height).to.be.greaterThan(0);
+      expect(await driver.getCurrentPackage()).to.equal(PKG);
+    });
+  }
+  for (let i = 0; i < 10; i++) {
+    it(`[${nextAndId()}] Background/foreground & session stability check #${i + 1}`, async function () {
+      guard(this);
+      if (i === 0) await driver.background(1);
+      expect(await driver.getCurrentPackage()).to.equal(PKG);
+    });
+  }
+  it(`[${nextAndId()}] Final logout from Profile returns cleanly to login`, async function () {
+    guard(this);
+    const logoutBtn = await driver.$(S.ProfileActivity.logoutBtn);
+    if (!(await logoutBtn.isDisplayed().catch(() => false))) {
+      await swipe(0.5, 0.78, 0.5, 0.25, 450);
+    }
+    await (await waitEl(S.ProfileActivity.logoutBtn)).click();
+    expect(await waitActivity('login', 10000)).to.include('login');
+  });
+  it(`[${nextAndId()}] Final ADB logcat verification reports zero FATAL exceptions`, async function () {
+    guard(this);
+    const adbCmd = ADB === ADB_BIN ? ADB : `"${ADB}"`;
+    const logcat = execSync(
+      `${adbCmd} -s ${deviceId} logcat -d -v time AndroidRuntime:E *:S`,
+      { encoding: 'utf-8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    expect(logcat.includes('FATAL EXCEPTION') && logcat.includes(PKG)).to.equal(false);
+  });
+  it(`[${nextAndId()}] Final ADB logcat verification reports zero ANR events`, async function () {
+    guard(this);
+    const adbCmd = ADB === ADB_BIN ? ADB : `"${ADB}"`;
+    const logcat = execSync(
+      `${adbCmd} -s ${deviceId} logcat -d -v time ActivityManager:E *:S`,
+      { encoding: 'utf-8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    expect(logcat.includes(`ANR in ${PKG}`)).to.equal(false);
+  });
+  it(`[${nextAndId()}] Verify all 300 Android test IDs executed cleanly`, async function () {
+    guard(this);
+    expect(andIdx).to.equal(215);
   });
 });

@@ -21,11 +21,10 @@ $result = $conn->query($sql);
 if ($result && $result->num_rows === 1) {
     $data = $result->fetch_assoc();
 
-    // Make full URL for image - use ngrok for remote access
-   $ngrokUrl = "https://routing-plenty-washroom.ngrok-free.dev";
+    // Make full URL for image from environment-configured media base URL
    $profileImage = basename((string) ($data['profile_image'] ?? ""));
    $imagePath = __DIR__ . "/uploads/profile/" . $profileImage;
-   $imageURL = $ngrokUrl . "/inkverse/inkverse/uploads/profile/";
+   $imageURL = $media_base_url . "/inkverse/inkverse/uploads/profile/";
    $imageURL .= $profileImage !== "" && is_file($imagePath)
        ? rawurlencode($profileImage)
        : "default.png";

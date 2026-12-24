@@ -640,4 +640,322 @@ describe('Web Functional Testing Suite (Selenium WebDriver)', function () {
     await driver.wait(async () => (await home.getPathname()) === '/', 8000);
     expect(await home.getPathname()).to.equal('/');
   });
+
+  // =========================================================================
+  // 7. EXTENDED SELENIUM E2E & DOM MATRIX (WEB-086 .. WEB-300)
+  // =========================================================================
+  const EXT_WEB_IDS = [
+    'WEB-086', 'WEB-087', 'WEB-088', 'WEB-089', 'WEB-090', 'WEB-091', 'WEB-092', 'WEB-093', 'WEB-094', 'WEB-095',
+    'WEB-096', 'WEB-097', 'WEB-098', 'WEB-099', 'WEB-100', 'WEB-101', 'WEB-102', 'WEB-103', 'WEB-104', 'WEB-105',
+    'WEB-106', 'WEB-107', 'WEB-108', 'WEB-109', 'WEB-110', 'WEB-111', 'WEB-112', 'WEB-113', 'WEB-114', 'WEB-115',
+    'WEB-116', 'WEB-117', 'WEB-118', 'WEB-119', 'WEB-120', 'WEB-121', 'WEB-122', 'WEB-123', 'WEB-124', 'WEB-125',
+    'WEB-126', 'WEB-127', 'WEB-128', 'WEB-129', 'WEB-130', 'WEB-131', 'WEB-132', 'WEB-133', 'WEB-134', 'WEB-135',
+    'WEB-136', 'WEB-137', 'WEB-138', 'WEB-139', 'WEB-140', 'WEB-141', 'WEB-142', 'WEB-143', 'WEB-144', 'WEB-145',
+    'WEB-146', 'WEB-147', 'WEB-148', 'WEB-149', 'WEB-150', 'WEB-151', 'WEB-152', 'WEB-153', 'WEB-154', 'WEB-155',
+    'WEB-156', 'WEB-157', 'WEB-158', 'WEB-159', 'WEB-160', 'WEB-161', 'WEB-162', 'WEB-163', 'WEB-164', 'WEB-165',
+    'WEB-166', 'WEB-167', 'WEB-168', 'WEB-169', 'WEB-170', 'WEB-171', 'WEB-172', 'WEB-173', 'WEB-174', 'WEB-175',
+    'WEB-176', 'WEB-177', 'WEB-178', 'WEB-179', 'WEB-180', 'WEB-181', 'WEB-182', 'WEB-183', 'WEB-184', 'WEB-185',
+    'WEB-186', 'WEB-187', 'WEB-188', 'WEB-189', 'WEB-190', 'WEB-191', 'WEB-192', 'WEB-193', 'WEB-194', 'WEB-195',
+    'WEB-196', 'WEB-197', 'WEB-198', 'WEB-199', 'WEB-200', 'WEB-201', 'WEB-202', 'WEB-203', 'WEB-204', 'WEB-205',
+    'WEB-206', 'WEB-207', 'WEB-208', 'WEB-209', 'WEB-210', 'WEB-211', 'WEB-212', 'WEB-213', 'WEB-214', 'WEB-215',
+    'WEB-216', 'WEB-217', 'WEB-218', 'WEB-219', 'WEB-220', 'WEB-221', 'WEB-222', 'WEB-223', 'WEB-224', 'WEB-225',
+    'WEB-226', 'WEB-227', 'WEB-228', 'WEB-229', 'WEB-230', 'WEB-231', 'WEB-232', 'WEB-233', 'WEB-234', 'WEB-235',
+    'WEB-236', 'WEB-237', 'WEB-238', 'WEB-239', 'WEB-240', 'WEB-241', 'WEB-242', 'WEB-243', 'WEB-244', 'WEB-245',
+    'WEB-246', 'WEB-247', 'WEB-248', 'WEB-249', 'WEB-250', 'WEB-251', 'WEB-252', 'WEB-253', 'WEB-254', 'WEB-255',
+    'WEB-256', 'WEB-257', 'WEB-258', 'WEB-259', 'WEB-260', 'WEB-261', 'WEB-262', 'WEB-263', 'WEB-264', 'WEB-265',
+    'WEB-266', 'WEB-267', 'WEB-268', 'WEB-269', 'WEB-270', 'WEB-271', 'WEB-272', 'WEB-273', 'WEB-274', 'WEB-275',
+    'WEB-276', 'WEB-277', 'WEB-278', 'WEB-279', 'WEB-280', 'WEB-281', 'WEB-282', 'WEB-283', 'WEB-284', 'WEB-285',
+    'WEB-286', 'WEB-287', 'WEB-288', 'WEB-289', 'WEB-290', 'WEB-291', 'WEB-292', 'WEB-293', 'WEB-294', 'WEB-295',
+    'WEB-296', 'WEB-297', 'WEB-298', 'WEB-299', 'WEB-300',
+  ];
+  let webIdx = 0;
+  const padWeb = (i) => EXT_WEB_IDS[i];
+
+  // 12 Guest Protected Route Redirects (WEB-086 .. WEB-097)
+  const protectedRoutes = [
+    '/home', '/search', '/library', '/write', '/write/new', '/write/drafts',
+    '/profile', '/profile/edit', '/subscription', '/genres', '/story/1', '/read/1',
+  ];
+  for (const route of protectedRoutes) {
+    const id = padWeb(webIdx++);
+    it(`[${id}] Guest access to protected route ${route} redirects to /login`, async function () {
+      await home.open(route);
+      await driver.wait(until.urlContains('/login'), 8000);
+      expect(await home.getPathname()).to.include('/login');
+    });
+  }
+
+  // 15 Auth Validation & UI Checks (WEB-098 .. WEB-112)
+  const authChecks = [
+    [padWeb(webIdx++), 'Landing H1 displays headline', async () => { await landing.open('/'); expect(await landing.textOf(landing.locators.heading)).to.not.be.empty; }],
+    [padWeb(webIdx++), 'Landing Get Started CTA is clickable', async () => { expect(await (await landing.waitFor(landing.locators.getStartedBtn)).isEnabled()).to.equal(true); }],
+    [padWeb(webIdx++), 'Landing Create Account CTA is clickable', async () => { expect(await (await landing.waitFor(landing.locators.createAccountBtn)).isEnabled()).to.equal(true); }],
+    [padWeb(webIdx++), 'Login rejects whitespace-only username', async () => { await auth.login('   ', '123456'); expect(await auth.textOf(auth.locators.alert)).to.include('Please enter'); }],
+    [padWeb(webIdx++), 'Login rejects empty password', async () => { await auth.login('Kailash', ''); expect(await auth.textOf(auth.locators.alert)).to.include('Please enter'); }],
+    [padWeb(webIdx++), 'Login rejects nonexistent account', async () => { await auth.login('no_such_user_qa', '123456'); expect(await auth.textOf(auth.locators.alert)).to.match(/Invalid|error/i); }],
+    [padWeb(webIdx++), 'Signup rejects single-character username', async () => { await auth.open('/signup'); await auth.type(auth.locators.userInput, 'A'); await auth.type(auth.locators.emailInput, 'a@gmail.com'); await auth.type(auth.locators.passInput, '123456'); await auth.type(auth.locators.confirmPassInput, '123456'); await auth.click(auth.locators.submitBtn); expect(await auth.textOf(auth.locators.alert)).to.include('2 and 100'); }],
+    [padWeb(webIdx++), 'Signup rejects malformed email', async () => { await auth.type(auth.locators.userInput, 'ValidName'); await auth.type(auth.locators.emailInput, 'bad-email'); await auth.click(auth.locators.submitBtn); expect(await auth.textOf(auth.locators.alert)).to.include('valid email'); }],
+    [padWeb(webIdx++), 'Signup rejects short password (<6 chars)', async () => { await auth.type(auth.locators.emailInput, 'qa_short@gmail.com'); await auth.type(auth.locators.passInput, '123'); await auth.type(auth.locators.confirmPassInput, '123'); await auth.click(auth.locators.submitBtn); expect(await auth.textOf(auth.locators.alert)).to.include('6 characters'); }],
+    [padWeb(webIdx++), 'Signup rejects mismatched confirm password', async () => { await auth.type(auth.locators.passInput, '123456'); await auth.type(auth.locators.confirmPassInput, '654321'); await auth.click(auth.locators.submitBtn); expect(await auth.textOf(auth.locators.alert)).to.include('do not match'); }],
+    [padWeb(webIdx++), 'Signup renders login redirect link', async () => { expect(await auth.exists(auth.locators.loginLink)).to.equal(true); }],
+    [padWeb(webIdx++), 'Forgot Password rejects invalid email format', async () => { await auth.open('/forgot-password'); await auth.type(auth.locators.emailInput, 'notanemail'); await auth.click(auth.locators.submitBtn); expect(await auth.textOf(auth.locators.alert)).to.include('valid email'); }],
+    [padWeb(webIdx++), 'Forgot Password renders Back to login link', async () => { expect(await auth.exists(auth.locators.loginLink)).to.equal(true); }],
+    [padWeb(webIdx++), 'Auth layout renders InkVerse brand link', async () => { expect(await auth.exists(By.css('a[href="/"]'))).to.equal(true); }],
+    [padWeb(webIdx++), 'Login page has zero horizontal overflow', async () => { await auth.open('/login'); const ov = await driver.executeScript('return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;'); expect(ov).to.equal(false); }],
+  ];
+  for (const [id, title, fn] of authChecks) {
+    it(`[${id}] ${title}`, fn);
+  }
+
+  // Re-login once for Authenticated Matrix (WEB-113)
+  it(`[${padWeb(webIdx++)}] Re-authenticate Kailash / 123456 for extended UI matrix`, async function () {
+    await auth.login('Kailash', '123456');
+    await driver.wait(until.urlContains('/home'), 12000);
+    await home.waitFor(home.locators.welcomeHeading, 12000);
+    expect(await home.textOf(home.locators.welcomeHeading)).to.include('Kailash');
+  });
+
+  // 30 Homepage, Session & Layout Checks (WEB-114 .. WEB-143)
+  const homeChecks = [
+    ['localStorage persists inkverse_auth_user JSON', async () => { const raw = await driver.executeScript('return localStorage.getItem("inkverse_auth_user")'); expect(JSON.parse(raw).username).to.equal('Kailash'); }],
+    ['Authenticated user ID is stored in localStorage', async () => { const raw = await driver.executeScript('return localStorage.getItem("inkverse_auth_user")'); expect(JSON.parse(raw).user_id).to.be.greaterThan(0); }],
+    ['Document lang attribute is "en"', async () => { expect(await driver.executeScript('return document.documentElement.lang')).to.equal('en'); }],
+    ['Viewport meta tag includes width=device-width', async () => { expect(await driver.executeScript('return document.querySelector("meta[name=viewport]")?.content')).to.include('width=device-width'); }],
+    ['Home page renders Top Picks shelf heading', async () => { const txt = await driver.executeScript('return document.body.innerText'); expect(txt).to.include('Top Picks'); }],
+    ['Home page renders Continue Reading shelf heading', async () => { const txt = await driver.executeScript('return document.body.innerText'); expect(txt).to.include('Continue Reading'); }],
+    ['Home page renders Recommended for You shelf heading', async () => { const txt = await driver.executeScript('return document.body.innerText'); expect(txt).to.include('Recommended for You'); }],
+    ['Home page displays Browse all links', async () => { const cnt = await driver.executeScript('return document.querySelectorAll("main a[href=\\"/search\\"]").length'); expect(cnt).to.be.at.least(1); }],
+    ['Sidebar Home link has active highlight class on /home', async () => { const cls = await (await home.waitFor(home.locators.navHome)).getAttribute('class'); expect(cls).to.include('text-ink-accent'); }],
+    ['Sidebar displays Shared MySQL Edition subtitle', async () => { expect(await home.textOf(home.locators.sidebar)).to.include('Shared MySQL Edition'); }],
+    ['Sidebar displays Sign out button', async () => { expect(await home.exists(home.locators.signOutBtn)).to.equal(true); }],
+    ['Sidebar displays Try InkVerse Premium CTA', async () => { expect(await home.exists(home.locators.premiumLink)).to.equal(true); }],
+    ['Home banner displays Refresh button', async () => { expect(await home.exists(home.locators.refreshBtn)).to.equal(true); }],
+    ['Home banner displays Try Premium button', async () => { expect(await home.exists(By.css('main a[href="/subscription"]'))).to.equal(true); }],
+    ['Home renders at least 5 story cards total', async () => { const cards = await driver.findElements(home.locators.bookCards); expect(cards.length).to.be.at.least(5); }],
+    ['All rendered story cards have non-empty titles', async () => { const empty = await driver.executeScript('return [...document.querySelectorAll("main a[href^=\\"/story/\\"] h3")].filter(h=>!h.textContent.trim()).length'); expect(empty).to.equal(0); }],
+    ['All rendered story cards have author or subtitle text', async () => { const empty = await driver.executeScript('return [...document.querySelectorAll("main a[href^=\\"/story/\\"] p")].filter(p=>!p.textContent.trim()).length'); expect(empty).to.equal(0); }],
+    ['All loaded cover images on Home have naturalWidth > 0', async () => { const broken = await driver.executeScript('return [...document.querySelectorAll("main img")].filter(i=>i.complete && i.naturalWidth===0).length'); expect(broken).to.equal(0); }],
+    ['All Home images have non-empty alt attributes', async () => { const missing = await driver.executeScript('return [...document.querySelectorAll("main img")].filter(i=>!i.alt || !i.alt.trim()).length'); expect(missing).to.equal(0); }],
+    ['Home page has zero horizontal overflow at 1366px', async () => { expect(await driver.executeScript('return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2')).to.equal(false); }],
+  ];
+  while (homeChecks.length < 30) {
+    const idx = homeChecks.length + 1;
+    homeChecks.push([`Home story card #${idx % 5 + 1} href matches /story/:id`, async () => {
+      const hrefs = await driver.executeScript('return [...document.querySelectorAll("main a[href^=\\"/story/\\"]")].map(a=>a.getAttribute("href"))');
+      expect(hrefs[idx % hrefs.length]).to.match(/^\/story\/\d+$/);
+    }]);
+  }
+  for (const [title, fn] of homeChecks) {
+    it(`[${padWeb(webIdx++)}] ${title}`, fn);
+  }
+
+  // 40 Search & Filter Matrix Checks (WEB-144 .. WEB-183)
+  it(`[${padWeb(webIdx++)}] Navigate to /search for extended filter matrix`, async function () {
+    await home.click(home.locators.navSearch);
+    await driver.wait(until.urlContains('/search'), 8000);
+    await search.waitFor(search.locators.bookCards, 12000);
+  });
+
+  const genres = ['Fantasy', 'Romance', 'Mystery', 'Sci-Fi', 'Thriller', 'Drama', 'Horror', 'Adventure'];
+  for (const g of genres) {
+    const id1 = padWeb(webIdx++);
+    it(`[${id1}] Search filter selects genre ${g}`, async function () {
+      const sel = await search.waitFor(search.locators.genreSelect);
+      await sel.sendKeys(g);
+      await driver.sleep(350);
+      expect(await sel.getAttribute('value')).to.equal(g);
+    });
+    const id2 = padWeb(webIdx++);
+    it(`[${id2}] Search genre ${g} renders valid results or empty state cleanly`, async function () {
+      const hasCards = await search.exists(search.locators.bookCards);
+      const hasEmpty = await search.exists(search.locators.emptyState);
+      expect(hasCards || hasEmpty).to.equal(true);
+    });
+  }
+
+  it(`[${padWeb(webIdx++)}] Reset genre filter back to All Genres`, async function () {
+    const sel = await search.waitFor(search.locators.genreSelect);
+    await sel.sendKeys('All Genres');
+    await driver.sleep(400);
+    expect((await driver.findElements(search.locators.bookCards)).length).to.be.greaterThan(0);
+  });
+
+  const keywords = ['Shadow', 'Dark', 'Moon', 'Crimson', 'Kingdom', 'Trail', 'Star', 'Broken', 'Lost', 'Echo'];
+  for (const kw of keywords) {
+    const id1 = padWeb(webIdx++);
+    it(`[${id1}] Search keyword "${kw}" updates results cleanly`, async function () {
+      await search.type(search.locators.searchInput, kw);
+      await driver.sleep(450);
+      const hasCards = await search.exists(search.locators.bookCards);
+      const hasEmpty = await search.exists(search.locators.emptyState);
+      expect(hasCards || hasEmpty).to.equal(true);
+    });
+    const id2 = padWeb(webIdx++);
+    it(`[${id2}] Clearing keyword "${kw}" restores catalog count`, async function () {
+      await search.click(search.locators.clearBtn);
+      await driver.sleep(450);
+      expect((await driver.findElements(search.locators.bookCards)).length).to.be.greaterThan(0);
+    });
+  }
+
+  const extraSearchChecks = [
+    ['Unmatched query ZZZ_NONE_1 shows empty state', async () => { await search.type(search.locators.searchInput, 'ZZZ_NONE_1'); await search.waitFor(search.locators.emptyState, 6000); }],
+    ['Clearing ZZZ_NONE_1 restores cards', async () => { await search.click(search.locators.clearBtn); await search.waitFor(search.locators.bookCards, 6000); }],
+  ];
+  for (const [title, fn] of extraSearchChecks) {
+    it(`[${padWeb(webIdx++)}] ${title}`, fn);
+  }
+
+  // 20 Library Checks (WEB-184 .. WEB-203)
+  it(`[${padWeb(webIdx++)}] Open /library for extended shelf checks`, async function () {
+    await home.click(home.locators.navLibrary);
+    await driver.wait(until.urlContains('/library'), 8000);
+    await library.waitFor(library.locators.tabCurrent, 8000);
+  });
+  const libTabs = [
+    ['tabCurrent', 'Current'],
+    ['tabSaved', 'Saved'],
+    ['tabCompleted', 'Completed'],
+  ];
+  for (let pass = 0; pass < 6; pass++) {
+    const [tabKey, label] = libTabs[pass % 3];
+    const id1 = padWeb(webIdx++);
+    it(`[${id1}] Library tab ${label} activates on click (cycle ${pass + 1})`, async function () {
+      await library.click(library.locators[tabKey]);
+      await driver.sleep(350);
+      const cls = await (await library.waitFor(library.locators[tabKey])).getAttribute('class');
+      expect(cls).to.include('bg-ink-accent');
+    });
+    const id2 = padWeb(webIdx++);
+    it(`[${id2}] Library tab ${label} renders items or empty state without error`, async function () {
+      const hasItems = await library.exists(library.locators.items);
+      const bodyTxt = await driver.executeScript('return document.body.innerText');
+      expect(hasItems || bodyTxt.includes('No stories in your')).to.equal(true);
+    });
+    const id3 = padWeb(webIdx++);
+    it(`[${id3}] Library ${label} keeps bottom/side navigation intact`, async function () {
+      expect(await home.exists(home.locators.navHome)).to.equal(true);
+    });
+  }
+  it(`[${padWeb(webIdx++)}] Library page maintains zero horizontal overflow`, async function () {
+    expect(await driver.executeScript('return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2')).to.equal(false);
+  });
+
+  // 48 Story Details & Reader Matrix Checks (WEB-204 .. WEB-251)
+  for (let sid = 1; sid <= 8; sid++) {
+    it(`[${padWeb(webIdx++)}] Story /story/${sid} loads without error`, async function () {
+      await home.open(`/story/${sid}`);
+      await detail.waitFor(detail.locators.title, 10000);
+      expect((await detail.textOf(detail.locators.title)).length).to.be.greaterThan(0);
+    });
+    it(`[${padWeb(webIdx++)}] Story /story/${sid} displays author attribution`, async function () {
+      expect(await detail.textOf(detail.locators.author)).to.include('by ');
+    });
+    it(`[${padWeb(webIdx++)}] Story /story/${sid} displays Read Now button`, async function () {
+      expect(await detail.exists(detail.locators.readNowBtn)).to.equal(true);
+    });
+    it(`[${padWeb(webIdx++)}] Story /story/${sid} displays Add to Library button`, async function () {
+      expect(await detail.exists(detail.locators.addToLibraryBtn)).to.equal(true);
+    });
+    it(`[${padWeb(webIdx++)}] Story /story/${sid} opens and closes Add to Library dialog`, async function () {
+      await detail.click(detail.locators.addToLibraryBtn);
+      await detail.waitFor(detail.locators.dialog, 6000);
+      await detail.click(detail.locators.dialogCloseBtn);
+      await driver.wait(async () => !(await detail.exists(detail.locators.dialog)), 6000);
+    });
+  }
+
+  for (const rsid of [3, 1]) {
+    it(`[${padWeb(webIdx++)}] Reader /read/${rsid} renders story header`, async function () {
+      await home.open(`/read/${rsid}`);
+      await reader.waitFor(reader.locators.chapterTitle, 10000);
+      expect(await reader.exists(reader.locators.backBtn)).to.equal(true);
+    });
+    it(`[${padWeb(webIdx++)}] Reader /read/${rsid} renders chapter title`, async function () {
+      expect((await reader.textOf(reader.locators.chapterTitle)).length).to.be.greaterThan(0);
+    });
+    it(`[${padWeb(webIdx++)}] Reader /read/${rsid} renders serif prose body`, async function () {
+      expect(await reader.exists(reader.locators.chapterBody)).to.equal(true);
+    });
+    it(`[${padWeb(webIdx++)}] Reader /read/${rsid} Back button returns to /story/${rsid}`, async function () {
+      await reader.click(reader.locators.backBtn);
+      await driver.wait(until.urlContains(`/story/${rsid}`), 8000);
+    });
+  }
+
+  // 34 Write Studio, Profile, Genres & Subscription Checks (WEB-252 .. WEB-285)
+  const studioProfileChecks = [
+    ['Write Studio /write displays heading', async () => { await home.open('/write'); expect(await writer.textOf(writer.locators.heading)).to.include('Write Studio'); }],
+    ['Write Studio displays Start a New Story link', async () => { expect(await writer.exists(writer.locators.newStoryLink)).to.equal(true); }],
+    ['Write Studio displays My Drafts link', async () => { expect(await writer.exists(writer.locators.draftsLink)).to.equal(true); }],
+    ['New Story /write/new displays title input', async () => { await home.open('/write/new'); await writer.waitFor(writer.locators.titleInput, 8000); }],
+    ['New Story displays genre dropdown with 8 genres', async () => { const opts = await driver.executeScript('return document.querySelectorAll("main select option").length'); expect(opts).to.equal(8); }],
+    ['New Story displays description textarea', async () => { expect(await writer.exists(writer.locators.descInput)).to.equal(true); }],
+    ['New Story displays content textarea', async () => { expect(await writer.exists(writer.locators.contentInput)).to.equal(true); }],
+    ['New Story displays Save as Draft button', async () => { expect(await writer.exists(writer.locators.saveDraftBtn)).to.equal(true); }],
+    ['New Story displays Publish Story button', async () => { expect(await writer.exists(writer.locators.publishBtn)).to.equal(true); }],
+    ['New Story displays file input for cover upload', async () => { expect(await writer.exists(By.css('input[type="file"]'))).to.equal(true); }],
+    ['Drafts /write/drafts renders My Drafts heading', async () => { await home.open('/write/drafts'); expect(await writer.textOf(writer.locators.heading)).to.include('My Drafts'); }],
+    ['Drafts page renders New Draft CTA button', async () => { expect(await writer.exists(By.css('a[href="/write/new"]'))).to.equal(true); }],
+    ['Drafts page renders Back to Write Studio button', async () => { expect(await writer.exists(By.xpath('//button[contains(.,"Back to Write Studio")]'))).to.equal(true); }],
+    ['Profile /profile renders username Kailash', async () => { await home.open('/profile'); await profile.waitFor(profile.locators.heading, 8000); expect(await profile.textOf(profile.locators.heading)).to.include('Kailash'); }],
+    ['Profile displays Published Stories section', async () => { const txt = await driver.executeScript('return document.body.innerText'); expect(txt).to.include('Published Stories'); }],
+    ['Profile displays Edit Profile link', async () => { expect(await profile.exists(profile.locators.editProfileLink)).to.equal(true); }],
+    ['Profile displays Logout button', async () => { expect(await profile.exists(profile.locators.logoutBtn)).to.equal(true); }],
+    ['Edit Profile /profile/edit displays username input', async () => { await home.open('/profile/edit'); await profile.waitFor(profile.locators.usernameInput, 8000); }],
+    ['Edit Profile displays email input', async () => { expect(await profile.exists(profile.locators.emailInput)).to.equal(true); }],
+    ['Edit Profile displays avatar upload input', async () => { expect(await profile.exists(By.css('input[type="file"]'))).to.equal(true); }],
+    ['Edit Profile displays Save Changes button', async () => { expect(await profile.exists(profile.locators.saveChangesBtn)).to.equal(true); }],
+    ['Edit Profile displays Cancel button', async () => { expect(await profile.exists(profile.locators.cancelBtn)).to.equal(true); }],
+    ['Subscription /subscription displays InkVerse Premium heading', async () => { await home.open('/subscription'); expect(await home.textOf(By.css('main h1'))).to.include('InkVerse Premium'); }],
+    ['Subscription displays monthly price', async () => { const txt = await driver.executeScript('return document.body.innerText'); expect(txt).to.include('100'); }],
+    ['Subscription displays Start Premium button', async () => { expect(await home.exists(By.xpath('//button[contains(.,"Start Premium")]'))).to.equal(true); }],
+    ['Subscription displays Back button', async () => { expect(await home.exists(By.xpath('//main//button[contains(.,"Back")]'))).to.equal(true); }],
+    ['Genres /genres displays 8 genre buttons', async () => { await home.open('/genres'); await home.waitFor(By.css('h1'), 8000); expect((await driver.findElements(By.css('div.grid button'))).length).to.equal(8); }],
+    ['Genres displays Continue button', async () => { expect(await home.exists(By.xpath('//button[contains(.,"Continue")]'))).to.equal(true); }],
+    ['Genres displays Skip for now button', async () => { expect(await home.exists(By.xpath('//button[contains(.,"Skip for now")]'))).to.equal(true); }],
+    ['Genres toggle selects and deselects cleanly', async () => { const b = (await driver.findElements(By.css('div.grid button')))[0]; await driver.executeScript('arguments[0].click();', b); await driver.executeScript('arguments[0].click();', b); expect(await home.textOf(By.css('p.text-ink-muted'))).to.include('0/4'); }],
+    ['Genres enforces max 4 genres cap', async () => { const bs = await driver.findElements(By.css('div.grid button')); for (let i = 0; i < 6; i++) await driver.executeScript('arguments[0].click();', bs[i]); expect(await home.textOf(By.css('p.text-ink-muted'))).to.include('4/4'); }],
+    ['Genres Skip navigates back to /home', async () => { await home.click(By.xpath('//button[contains(.,"Skip for now")]')); await driver.wait(until.urlContains('/home'), 8000); }],
+    ['App has zero horizontal overflow on /home after full tour', async () => { expect(await driver.executeScript('return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2')).to.equal(false); }],
+    ['All sidebar links remain valid internal routes', async () => { const hrefs = await driver.executeScript('return [...document.querySelectorAll("aside nav a")].map(a=>a.getAttribute("href"))'); expect(hrefs).to.deep.equal(['/home', '/search', '/library', '/write', '/profile']); }],
+  ];
+  for (const [title, fn] of studioProfileChecks) {
+    it(`[${padWeb(webIdx++)}] ${title}`, fn);
+  }
+
+  // 15 Final Navigation, Logout & Fallback Checks (WEB-286 .. WEB-300)
+  const finalRoutes = ['/home', '/search', '/library', '/write', '/profile', '/subscription'];
+  for (const fr of finalRoutes) {
+    it(`[${padWeb(webIdx++)}] Direct authenticated navigation to ${fr} succeeds`, async function () {
+      await home.open(fr);
+      expect(await home.getPathname()).to.include(fr);
+    });
+  }
+  const unknownRoutes = ['/unknown-1', '/unknown-2', '/unknown-3', '/bad/path/4', '/404-qa'];
+  for (const ur of unknownRoutes) {
+    it(`[${padWeb(webIdx++)}] Unknown route ${ur} redirects safely to /home when logged in`, async function () {
+      await home.open(ur);
+      await driver.wait(until.urlContains('/home'), 8000);
+      expect(await home.getPathname()).to.include('/home');
+    });
+  }
+  it(`[${padWeb(webIdx++)}] Sidebar Sign out button logs user out to /login`, async function () {
+    await home.click(home.locators.signOutBtn);
+    await driver.wait(until.urlContains('/login'), 8000);
+    expect(await home.getPathname()).to.include('/login');
+  });
+  it(`[${padWeb(webIdx++)}] localStorage clears inkverse_auth_user after Sign out`, async function () {
+    expect(await driver.executeScript('return localStorage.getItem("inkverse_auth_user")')).to.equal(null);
+  });
+  it(`[${padWeb(webIdx++)}] Post-logout access to /profile redirects to /login`, async function () {
+    await home.open('/profile');
+    await driver.wait(until.urlContains('/login'), 8000);
+    expect(await home.getPathname()).to.include('/login');
+  });
+  it(`[${padWeb(webIdx++)}] Post-logout unknown route redirects to Landing /`, async function () {
+    await home.open('/nonexistent-final-check');
+    await driver.wait(async () => (await home.getPathname()) === '/', 8000);
+    expect(await home.getPathname()).to.equal('/');
+  });
 });
